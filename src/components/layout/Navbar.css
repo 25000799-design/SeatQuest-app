@@ -1,0 +1,125 @@
+.navbar {
+  background: var(--pink);
+  padding: 0 0 1.8rem;
+}
+
+.navbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.1rem;
+  flex-wrap: wrap;
+}
+
+/* --- logo --- */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.logo-wheel {
+  display: grid;
+  place-items: center;
+}
+
+.logo-wheel svg {
+  animation: spin 9s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.logo-text {
+  font-family: var(--font-display);
+  font-size: 1.65rem;
+  font-weight: 900;
+  color: #fff;
+  letter-spacing: 0.01em;
+}
+
+.logo-text em {
+  font-style: italic;
+  color: var(--yellow);
+}
+
+/* --- desktop links --- */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.nav-link {
+  color: #fff;
+  font-weight: 800;
+  padding: 0.45rem 1rem;
+  border-radius: var(--radius-pill);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.nav-link:hover {
+  background: rgba(255, 255, 255, 0.25);
+  transform: rotate(-2deg);
+}
+
+.nav-link.active {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.nav-cta {
+  margin-left: 0.5rem;
+}
+
+/* --- burger button (hidden on desktop) --- */
+.nav-burger {
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.nav-burger span {
+  width: 24px;
+  height: 3px;
+  border-radius: 2px;
+  background: #fff;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.nav-burger.open span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+.nav-burger.open span:nth-child(2) { opacity: 0; }
+.nav-burger.open span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+
+/* --- mobile --- */
+@media (max-width: 760px) {
+  .nav-burger { display: flex; }
+
+  .nav-links {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0.6rem 0 1rem;
+    gap: 0.3rem;
+  }
+
+  .nav-links.open {
+    display: flex;
+  }
+
+  .nav-link {
+    text-align: center;
+    padding: 0.7rem 1rem;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .nav-cta {
+    margin: 0.4rem auto 0;
+  }
+}

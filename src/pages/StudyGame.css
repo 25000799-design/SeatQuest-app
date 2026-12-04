@@ -1,0 +1,210 @@
+.study { padding: 3.5rem 0; }
+
+/* ---------- header ---------- */
+.study-header { position: relative; margin-bottom: 2.2rem; }
+
+.study-title { font-size: clamp(2rem, 4.4vw, 2.9rem); }
+
+.study-title em { color: var(--coral-deep); font-style: italic; }
+
+.study-meta { font-weight: 800; margin-top: 0.3rem; }
+
+.study-flower { position: absolute; top: 0; right: 2%; animation: floaty 5s ease-in-out infinite; }
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-10px) rotate(6deg); }
+}
+
+/* ---------- layout: quiz left, bus stop right ---------- */
+.study-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+/* ---------- quiz card ---------- */
+.quiz-card { padding: 2rem 1.9rem; }
+
+.quiz-question { font-size: 1.55rem; margin-bottom: 1.5rem; }
+
+.quiz-answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.9rem;
+}
+
+.quiz-answer {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-align: left;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  font-weight: 800;
+  color: var(--ink);
+  padding: 0.9rem 1rem;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 0 var(--ink);
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+}
+
+.quiz-answer:not(:disabled):hover {
+  transform: translateY(-3px);
+  background: var(--yellow-soft);
+}
+
+.quiz-answer:disabled { cursor: default; opacity: 0.75; }
+
+/* letter chip (A/B/C/D) */
+.answer-letter {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--blue-soft);
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+}
+
+.quiz-answer.correct {
+  background: var(--green-soft);
+  opacity: 1;
+  outline: 3px solid var(--green);
+}
+
+.quiz-answer.wrong {
+  background: var(--coral-soft);
+  opacity: 1;
+  outline: 3px solid var(--coral);
+}
+
+/* ---------- feedback box ---------- */
+.quiz-feedback {
+  margin-top: 1.4rem;
+  padding: 1rem 1.2rem;
+  border: 2.5px dashed var(--ink);
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  animation: pop 0.25s ease;
+}
+
+@keyframes pop {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.quiz-feedback.good { background: var(--green-soft); }
+.quiz-feedback.oops { background: var(--coral-soft); }
+
+.quiz-feedback p { color: var(--ink); font-weight: 800; max-width: none; }
+
+/* ---------- bus stop scene ---------- */
+.bus-stop {
+  background: var(--green-soft);
+  border: 3px solid var(--ink);
+  border-radius: 30px 30px 0 0;
+  border-bottom: none;
+  box-shadow: var(--shadow-sticker);
+  padding: 1.6rem 1.4rem 0;
+  text-align: center;
+}
+
+/* grey road at the bottom of the scene */
+.bus-stop-road {
+  height: 26px;
+  margin: 1.2rem -1.4rem 0;
+  background: var(--ink);
+  border-radius: 0;
+  position: relative;
+}
+
+.bus-stop-road::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: repeating-linear-gradient(90deg, #fffaf2 0 18px, transparent 18px 36px);
+}
+
+.bus-stop-bus {
+  display: grid;
+  place-items: center;
+  animation: bus-bounce 3s ease-in-out infinite;
+}
+
+@keyframes bus-bounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.bus-stop-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: var(--ink);
+  margin-top: 0.8rem;
+}
+
+.waiting-row {
+  display: flex;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.6rem;
+}
+
+.waiting-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* boarded characters hop "onto" the bus: they pop up and fade slightly */
+.waiting-char.boarded {
+  transform: translateY(-14px);
+}
+
+.boarded .waiting-name { text-decoration: line-through; opacity: 0.6; }
+
+.waiting-name { font-size: 0.75rem; font-weight: 800; color: var(--ink); }
+
+.bus-stop-note { font-size: 0.85rem; padding: 0.6rem 0 1rem; }
+
+/* ---------- finish screen ---------- */
+.finish-card {
+  max-width: 560px;
+  margin: 2rem auto 0;
+  background: var(--yellow-soft);
+  padding: 2.4rem 2rem;
+}
+
+.finish-title { font-size: 2.2rem; }
+
+.finish-sub { margin: 0.8rem auto 1.4rem; color: var(--ink); font-weight: 700; }
+
+.finish-bus { display: grid; place-items: center; margin: 0.6rem 0 1.4rem; }
+
+.finish-actions { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
+
+/* ---------- responsive ---------- */
+@media (max-width: 880px) {
+  .study-grid { grid-template-columns: 1fr; }
+
+  .quiz-answers { grid-template-columns: 1fr; }
+
+  .study-flower { display: none; }
+}

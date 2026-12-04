@@ -1,0 +1,203 @@
+/* ---------- Hero ---------- */
+.hero {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 2.5rem;
+  align-items: center;
+  padding: 4rem 0 5.5rem;
+}
+
+.hero-title {
+  font-size: clamp(2.4rem, 5.2vw, 4rem);
+  margin: 1.1rem 0 1.2rem;
+}
+
+.hero-title em { color: var(--coral-deep); font-style: italic; }
+
+.hero-text { font-size: 1.12rem; margin-bottom: 1.8rem; }
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+/* little character row under the buttons */
+.hero-riders {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 2rem;
+}
+
+.hero-riders-note { font-size: 0.85rem; margin-left: 0.6rem; color: var(--ink); font-weight: 700; }
+
+/* hero art column with floating doodles */
+.hero-art { position: relative; }
+
+.hero-bus-frame {
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 42% 58% 48% 52% / 55% 45% 55% 45%;
+  padding: 2.6rem 1.4rem 2.2rem;
+  box-shadow: var(--shadow-sticker);
+  display: grid;
+  place-items: center;
+}
+
+/* bus "ticket" overlapping the frame's corner */
+.hero-ticket {
+  position: absolute;
+  right: -6%;
+  bottom: -2rem;
+  background: var(--yellow-soft);
+  max-width: 220px;
+  padding: 0.9rem 1.2rem;
+  transform: rotate(-3deg);
+}
+
+.ticket-route {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--coral);
+}
+
+.ticket-stop { font-size: 0.95rem; color: var(--ink); }
+
+/* floating doodles around the hero art */
+.floaty { position: absolute; }
+
+.floaty-1 { top: -6%; left: -2%; animation: floaty 4s ease-in-out infinite; }
+.floaty-2 { top: 12%; right: 2%; animation: floaty 5s ease-in-out infinite 0.5s; }
+.floaty-3 { bottom: 8%; left: -6%; animation: floaty 4.5s ease-in-out infinite 1s; }
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-10px) rotate(6deg); }
+}
+
+/* ---------- Subjects band (pink scalloped) ---------- */
+.subjects-band {
+  background: var(--coral-soft);
+  padding: 4.5rem 0 5.5rem;
+  margin-top: 2rem;
+}
+
+.band-title {
+  font-size: clamp(1.9rem, 4vw, 2.8rem);
+  text-align: center;
+  color: var(--ink);
+}
+
+/* accent word inside band headings: use a DEEP variant of the colour
+   so it stays readable on cream / pastel band backgrounds */
+.band-title em { color: var(--coral-deep); font-style: italic; }
+
+.band-sub {
+  text-align: center;
+  margin: 0.5rem auto 2.5rem;
+  color: var(--ink);
+}
+
+.subject-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4rem 1.8rem;
+}
+
+/* blob-shaped subject chips (irregular organic frames) */
+.subject-blob {
+  width: 158px;
+  padding: 1.4rem 1rem 1.2rem;
+  text-align: center;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sticker);
+  border-radius: 58% 42% 55% 45% / 48% 55% 45% 52%;
+  transition: transform 0.15s ease;
+}
+
+.subject-blob:hover { transform: rotate(0deg) scale(1.05) !important; }
+
+.subject-pink   { background: var(--pink-soft); }
+.subject-coral  { background: var(--coral-soft); }
+.subject-blue   { background: var(--blue-soft); }
+.subject-green  { background: var(--green-soft); }
+.subject-yellow { background: var(--yellow-soft); }
+
+.subject-emoji { font-size: 2.1rem; }
+
+.subject-name {
+  font-weight: 900;
+  color: var(--ink);
+  margin-top: 0.3rem;
+}
+
+/* ---------- How it works ---------- */
+.how { padding: 4.5rem 0; position: relative; }
+
+.how-steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2rem;
+  margin-top: 2.5rem;
+  align-items: start;
+}
+
+/* middle card sits slightly lower for an asymmetrical feel */
+.how-step:nth-child(2) { margin-top: 2.2rem; }
+
+.how-number {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 900;
+  color: var(--ink);
+  opacity: 0.25;
+}
+
+.how-step h3 { font-size: 1.35rem; margin: 0.3rem 0 0.5rem; }
+
+.how-flower {
+  position: absolute;
+  right: 3%;
+  top: 8%;
+  animation: floaty 5s ease-in-out infinite;
+}
+
+/* ---------- CTA band (turquoise scalloped) ---------- */
+.cta-band {
+  background: var(--blue);
+  text-align: center;
+  padding: 4.5rem 0 5rem;
+}
+
+.cta-inner { position: relative; }
+
+.cta-inner .floaty-1 { top: -24px; left: 4%; }
+
+/* dark ink text reads clearly on the bright turquoise band
+   (white/yellow only managed ~2:1 contrast there) */
+.cta-band h2 { color: var(--ink); font-size: clamp(1.9rem, 4vw, 2.8rem); }
+
+.cta-band h2 em { color: var(--coral-deep); font-style: italic; }
+
+.cta-band p { color: var(--ink); margin: 0.8rem auto 1.8rem; font-weight: 700; }
+
+.cta-note { font-size: 0.8rem; margin-top: 1.4rem; color: var(--ink); opacity: 0.9; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .hero { grid-template-columns: 1fr; padding-bottom: 4rem; }
+
+  .hero-art { max-width: 480px; margin: 0 auto; }
+
+  .hero-ticket { right: 0; }
+
+  .how-steps { grid-template-columns: 1fr; max-width: 480px; margin-inline: auto; }
+
+  .how-step:nth-child(2) { margin-top: 0; }
+
+  .how-flower { display: none; }
+}

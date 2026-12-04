@@ -1,0 +1,273 @@
+/* ============================================================
+   SeatQuest — global design system
+   A colourful editorial scrapbook: cream paper, pink & coral
+   sections with scalloped edges, turquoise accents, stickers.
+   ============================================================ */
+
+/* ---------- 1. Design tokens (our colour & style vocabulary) ---------- */
+:root {
+  /* Colours */
+  --cream: #fdf6ec;        /* warm paper background */
+  --paper: #fffaf2;        /* lighter card paper */
+  --pink: #ff7fa8;         /* vibrant pink */
+  --pink-soft: #ffd3e2;    /* pastel pink */
+  --coral: #ff6f61;        /* coral */
+  --coral-soft: #ffcfc5;   /* pastel coral */
+  --blue: #4cc5e0;         /* turquoise / sky blue */
+  --blue-soft: #d2eef7;    /* pastel blue */
+  --green: #6cbf6a;        /* soft green */
+  --green-soft: #dcefd8;   /* pastel green */
+  --yellow: #ffcf5c;       /* sunny yellow */
+  --yellow-soft: #ffefc7;  /* pastel yellow */
+  --ink: #33302e;          /* main text (soft black) */
+  --ink-soft: #665f58;     /* secondary text — dark enough for small text on cream */
+
+  /* Deep accents — readable text colours for use on cream/pastel backgrounds */
+  --pink-deep: #c22b57;
+  --coral-deep: #b5301e;
+  --blue-deep: #0e6a81;
+  --green-deep: #2e7d32;
+
+  /* Typography */
+  --font-display: 'Fraunces', 'Georgia', serif;
+  --font-body: 'Nunito', 'Segoe UI', sans-serif;
+
+  /* Shapes */
+  --radius-lg: 26px;
+  --radius-md: 18px;
+  --radius-pill: 999px;
+  --shadow-soft: 0 6px 0 rgba(51, 48, 46, 0.12);
+  --shadow-sticker: 4px 5px 0 rgba(51, 48, 46, 0.15);
+}
+
+/* ---------- 2. Base resets ---------- */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--cream);
+  /* faint hand-drawn dot texture on the cream paper */
+  background-image: radial-gradient(rgba(51, 48, 46, 0.05) 1.2px, transparent 1.2px);
+  background-size: 22px 22px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  font-weight: 800;
+}
+
+p {
+  color: var(--ink-soft);
+  max-width: 60ch;
+}
+
+img, svg {
+  display: block;
+  max-width: 100%;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* ---------- 3. Layout helpers ---------- */
+.container {
+  width: min(1100px, 92%);
+  margin-inline: auto;
+}
+
+/* ---------- 4. Buttons — rounded, colourful, playful shadows ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 1.05rem;
+  padding: 0.85rem 2rem;
+  border-radius: var(--radius-pill);
+  border: 2.5px solid var(--ink);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 5px 0 var(--ink);
+  text-align: center;
+}
+
+.btn:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  box-shadow: 0 7px 0 var(--ink);
+}
+
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 var(--ink);
+}
+
+.btn-pink   { background: var(--pink); color: #fff; }
+.btn-coral  { background: var(--coral); color: #fff; }
+.btn-blue   { background: var(--blue); color: #fff; }
+.btn-green  { background: var(--green); color: #fff; }
+.btn-yellow { background: var(--yellow); color: var(--ink); }
+.btn-cream  { background: var(--paper); color: var(--ink); }
+
+.btn-lg {
+  font-size: 1.25rem;
+  padding: 1rem 2.6rem;
+}
+
+.btn-sm {
+  font-size: 0.9rem;
+  padding: 0.55rem 1.3rem;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+/* ---------- 5. Scalloped edges (like the pink header in the reference) ----------
+   Each scallop is a row of circles sitting on top of the section below. */
+.scallop-top::before,
+.scallop-bottom::after {
+  content: '';
+  position: absolute;
+  left: -3%;
+  width: 106%;
+  height: 26px;
+  pointer-events: none;
+}
+
+.scallop-bottom::after {
+  bottom: -25px;
+  background:
+    radial-gradient(circle at 13px 26px, var(--scallop-color, var(--pink)) 13px, transparent 14px);
+  background-size: 26px 26px;
+  background-repeat: repeat-x;
+}
+
+.scallop-top::before {
+  top: -25px;
+  background:
+    radial-gradient(circle at 13px 0px, var(--scallop-color, var(--pink)) 13px, transparent 14px);
+  background-size: 26px 26px;
+  background-repeat: repeat-x;
+}
+
+/* Sections that contain the scallops need positioning context */
+.has-scallop {
+  position: relative;
+}
+
+/* ---------- 6. Sticker cards (playful, slightly rotated blocks) ---------- */
+.sticker {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sticker);
+  padding: 1.6rem;
+}
+
+/* tilt utilities — tiny rotations make the page feel hand-made */
+.tilt-left  { transform: rotate(-1.5deg); }
+.tilt-right { transform: rotate(1.5deg); }
+.tilt-left:hover, .tilt-right:hover { transform: rotate(0deg) translateY(-3px); }
+
+/* circle "photo frame" like the reference's circular product images */
+.frame-circle {
+  border-radius: 50%;
+  border: 3px solid var(--ink);
+  box-shadow: var(--shadow-sticker);
+  overflow: hidden;
+  background: var(--pink-soft);
+}
+
+/* blob frame — organic irregular image frame */
+.frame-blob {
+  border: 3px solid var(--ink);
+  border-radius: 58% 42% 55% 45% / 45% 52% 48% 55%;
+  box-shadow: var(--shadow-sticker);
+  overflow: hidden;
+  background: var(--blue-soft);
+}
+
+/* ---------- 7. Badges & little labels ---------- */
+.badge {
+  display: inline-block;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--ink);
+  background: var(--yellow);
+}
+
+/* ---------- 8. Forms (login / signup) ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  text-align: left;
+}
+
+.field label {
+  font-weight: 800;
+  font-size: 0.95rem;
+}
+
+.field input {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  padding: 0.85rem 1.1rem;
+  border-radius: var(--radius-md);
+  border: 2.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  outline: none;
+  transition: box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.field input:focus {
+  box-shadow: 0 0 0 4px var(--pink-soft);
+  transform: translateY(-1px);
+}
+
+/* ---------- 9. Utility text helpers ---------- */
+.text-display { font-family: var(--font-display); font-weight: 800; }
+.text-soft { color: var(--ink-soft); }
+.text-center { text-align: center; }
+.text-pink { color: var(--pink); }
+.text-coral { color: var(--coral); }
+.text-blue { color: var(--blue); }
+.text-green { color: var(--green); }
+
+.underline-squiggle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' viewBox='0 0 120 12'%3E%3Cpath d='M2 8 Q 15 2, 30 7 T 60 7 T 90 7 T 118 7' fill='none' stroke='%23ffcf5c' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 10px;
+  padding-bottom: 8px;
+}
+
+/* ---------- 10. Responsive touch-ups ---------- */
+@media (max-width: 720px) {
+  .btn { font-size: 1rem; padding: 0.8rem 1.6rem; }
+  .tilt-left, .tilt-right { transform: rotate(0deg); }
+}
