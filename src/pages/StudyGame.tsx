@@ -1,141 +1,178 @@
-/* StudyGame — a temporary sample quiz.
-   One question at a time, four answers, and a bus stop scene:
-   every correct answer lets a waiting character board the bus! 🚌 */
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { sampleQuiz, waitingCharacters } from '../data/mockData'
-import BusIllustration from '../components/illustrations/BusIllustration'
-import { Character, Flower } from '../components/illustrations/Doodles'
+/* StudyGame — quiz logic + bus game, fully working with MOCK data.
+
+   🔄 Provider switch: the ACTIVE_PROVIDER line below is the only
+   place that decides where questions come from. It currently uses
+   the MockQuestionProvider (local data, no API calls). A future
+   Gemini provider will implement the same QuestionProvider
+   interface — swap the line and everything else keeps working.
+   The OpenAI-backed questionService remains untouched for later.
+
+   Flow: answer question → correct = boarding opportunity →
+   guess the character's preference → correct = seat filled →
+   repeat until all 5 seats are occupied. 🚌 */
+import { useEffect } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { subjects } from '../data/mockData'
+import { useQuizEngine } from '../game/useQuizEngine'
+import { useBusGame } from '../game/useBusGame'
+import { MockQuestionProvider } from '../game/providers'
+import QuizCard from '../components/game/QuizCard'
+import PreferenceCard from '../components/game/PreferenceCard'
+import BusScene from '../components/game/BusScene'
+import CompletionCard from '../components/game/CompletionCard'
+import { Flower } from '../components/illustrations/Doodles'
 import './StudyGame.css'
 
+/* ================= PROVIDER SWITCH ================= */
+const ACTIVE_PROVIDER = new MockQuestionProvider()
+/* =================================================== */
+
+/* what the Dashboard passes us through navigation */
+interface SessionState {
+  subject?: string
+  difficulty?: string
+}
+
 export default function StudyGame() {
-  const [questionIndex, setQuestionIndex] = useState(0)
-  const [chosen, setChosen] = useState<number | null>(null)
-  const [score, setScore] = useState(0)
-  const [finished, setFinished] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const session = (location.state as SessionState | null) ?? {}
 
-  const currentQuestion = sampleQuiz[questionIndex]
-  const isCorrect = chosen !== null && chosen === currentQuestion.correctIndex
-  // number of riders who have boarded = number answered correctly
-  const boarded = score
+  // fall back to the first subject + easy if someone opens /study directly
+  const subject = subjects.find((s) => s.id === session.subject)?.id ?? subjects[0].id
+  const difficulty = session.difficulty ?? 'easy'
+  const subjectInfo = subjects.find((s) => s.id === subject)
 
-  const chooseAnswer = (index: number) => {
-    if (chosen !== null) return // already answered this question
-    setChosen(index)
-    if (index === currentQuestion.correctIndex) {
-      setScore((s) => s + 1)
-    }
+  /* ---------- the two engines, wired together ---------- */
+  const quiz = useQuizEngine(ACTIVE_PROVIDER, subject, difficulty)
+  const bus = useBusGame(subject, difficulty)
+
+  // when a question resolves, tell the bus game (awards the opportunity)
+  useEffect(() => {
+    quiz.setOnResolved(bus.quizResolved)
+  })
+
+  /* ---------- completion screen ---------- */
+  if (bus.completed) {
+    return (
+      <CompletionCard
+        seats={bus.state.seats}
+        guessStats={bus.state.guessStats}
+        quizStats={quiz.stats}
+        onRestart={() => {
+          bus.restart()
+          quiz.loadNextQuestion()
+        }}
+      />
+    )
   }
 
-  const nextQuestion = () => {
-    if (questionIndex + 1 >= sampleQuiz.length) {
-      setFinished(true)
-    } else {
-      setQuestionIndex((i) => i + 1)
-      setChosen(null)
-    }
-  }
-
-  /* ---------- finished screen ---------- */
-  if (finished) {
+  /* ---------- loading state ---------- */
+  if (quiz.phase === 'loading') {
     return (
       <div className="study container">
-        <div className="sticker finish-card text-center tilt-left">
-          <h1 className="finish-title">Ride complete! 🎉</h1>
-          <p className="finish-sub">
-            You filled <strong>{score} of {sampleQuiz.length}</strong> seats on the bus.
-          </p>
-          <div className="finish-bus">
-            <BusIllustration size={300} />
-          </div>
-          <div className="finish-actions">
-            <Link to="/dashboard" className="btn btn-coral">Ride again</Link>
-            <Link to="/progress" className="btn btn-blue">See my progress</Link>
+        <header className="study-header">
+          <h1 className="study-title">Quiz <em>stop</em></h1>
+          <p className="study-meta">{subjectInfo?.emoji} {subjectInfo?.name} · {difficulty}</p>
+        </header>
+        <div className="loading-card sticker text-center">
+          <div className="loading-bus quiz-loading-bus" />
+          <p className="loading-text">Driving to the question factory… 🚌</p>
+          <div className="loading-track" aria-hidden="true">
+            <div className="loading-fill" />
           </div>
         </div>
       </div>
     )
   }
 
-  /* ---------- quiz screen ---------- */
+  /* ---------- provider error ---------- */
+  if (quiz.loadError && !quiz.question) {
+    return (
+      <div className="study container">
+        <header className="study-header">
+          <h1 className="study-title">Quiz <em>stop</em></h1>
+        </header>
+        <div className="sticker error-card text-center">
+          <h2 className="error-title">Uh oh, wrong turn! 🛑</h2>
+          <p className="error-text">{quiz.loadError}</p>
+          <div className="error-actions">
+            <button type="button" className="btn btn-coral" onClick={() => quiz.loadNextQuestion()}>
+              Try again
+            </button>
+            <button type="button" className="btn btn-cream" onClick={() => navigate('/dashboard')}>
+              Back to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  /* ---------- the game screen ---------- */
   return (
     <div className="study container">
       <header className="study-header">
         <h1 className="study-title">Quiz <em>stop</em></h1>
         <p className="study-meta">
-          Question {questionIndex + 1} of {sampleQuiz.length} · Score {score} 🎟
+          {subjectInfo?.emoji} {subjectInfo?.name} · {difficulty}
         </p>
         <Flower size={34} color="#ff7fa8" className="study-flower" />
       </header>
 
       <div className="study-grid">
-        {/* ---- the quiz card ---- */}
-        <section className="sticker quiz-card">
-          <h2 className="quiz-question">{currentQuestion.question}</h2>
-
-          <div className="quiz-answers">
-            {currentQuestion.answers.map((answer, index) => {
-              let state = ''
-              if (chosen !== null) {
-                if (index === currentQuestion.correctIndex) state = 'correct'
-                else if (index === chosen) state = 'wrong'
-              }
-              return (
-                <button
-                  key={answer}
-                  type="button"
-                  className={`quiz-answer ${state}`}
-                  onClick={() => chooseAnswer(index)}
-                  disabled={chosen !== null}
-                >
-                  <span className="answer-letter">{String.fromCharCode(65 + index)}</span>
-                  {answer}
-                </button>
-              )
-            })}
-          </div>
-
-          {chosen !== null && (
-            <div className={`quiz-feedback ${isCorrect ? 'good' : 'oops'}`}>
-              <p>
-                {isCorrect
-                  ? '✅ Correct! A rider hops on the bus.'
-                  : `❌ Oops! The answer was "${currentQuestion.answers[currentQuestion.correctIndex]}".`}
-              </p>
-              <button type="button" className="btn btn-green btn-sm" onClick={nextQuestion}>
-                {questionIndex + 1 >= sampleQuiz.length ? 'Finish ride' : 'Next stop →'}
-              </button>
-            </div>
+        {/* ---- left column: quiz + boarding pass ---- */}
+        <div className="game-left">
+          {/* the active preference guess OR its pending feedback */}
+          {(bus.state.active || bus.state.feedbackPending) && bus.state.feedback && (
+            <PreferenceCard
+              active={bus.state.active ?? {
+                characterId: bus.state.feedback.characterId,
+                choices: [bus.state.feedback.chosen, bus.state.feedback.correctPreference] as [string, string],
+              }}
+              feedback={bus.state.feedback}
+              feedbackPending={bus.state.feedbackPending}
+              onGuess={bus.guess}
+              onDismiss={bus.dismiss}
+            />
           )}
-        </section>
 
-        {/* ---- bus stop scene ---- */}
-        <aside className="bus-stop">
-          <div className="bus-stop-road" aria-hidden="true" />
-          <div className="bus-stop-bus">
-            <BusIllustration size={260} />
-          </div>
+          {/* "boarding opportunity earned" banner when the guess is not yet started */}
+          {bus.state.opportunity === 'active' && !bus.state.active && !bus.state.feedbackPending && (
+            <section className="sticker ticket-ready-card">
+              <p>🎟️ <strong>Boarding opportunity earned!</strong></p>
+              <button type="button" className="btn btn-yellow" onClick={bus.beginBoarding}>
+                Present the next rider →
+              </button>
+            </section>
+          )}
 
-          <p className="bus-stop-label">Waiting at the stop</p>
-          <div className="waiting-row">
-            {waitingCharacters.map((character, index) => {
-              const hasBoarded = index < boarded
-              return (
-                <div key={character.id} className={`waiting-char ${hasBoarded ? 'boarded' : ''}`}>
-                  <Character
-                    size={54}
-                    color={character.color}
-                    mood={hasBoarded ? 'excited' : chosen === null ? 'happy' : 'sad'}
-                  />
-                  <span className="waiting-name">{character.name}</span>
-                </div>
-              )
-            })}
-          </div>
-          <p className="bus-stop-note">
-            Answer correctly to fill all {sampleQuiz.length} seats!
-          </p>
-        </aside>
+          {/* the quiz itself */}
+          {quiz.question && (
+            <QuizCard
+              question={quiz.question}
+              phase={quiz.phase}
+              attempts={quiz.attempts}
+              remainingAttempts={quiz.remainingAttempts}
+              maxAttempts={quiz.maxAttempts}
+              lastAnswer={quiz.lastAnswer}
+              wasCorrect={quiz.wasCorrect}
+              showExplanation={quiz.showExplanation}
+              hintsUsed={quiz.hintsUsed}
+              onAnswer={quiz.answer}
+              onAcknowledge={quiz.acknowledge}
+              onRevealExplanation={quiz.revealExplanation}
+              onNextQuestion={quiz.loadNextQuestion}
+            />
+          )}
+        </div>
+
+        {/* ---- right column: the bus scene ---- */}
+        <BusScene
+          seats={bus.state.seats}
+          waiting={bus.state.waiting}
+          hasOpportunity={bus.state.opportunity === 'active'}
+        />
       </div>
     </div>
   )

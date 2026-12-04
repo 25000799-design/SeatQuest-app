@@ -14,6 +14,8 @@
 .dash-title em { color: var(--pink-deep); font-style: italic; }
 .dash-sub { margin-top: 0.5rem; }
 
+.logout-btn { margin-top: 1rem; box-shadow: 0 3px 0 var(--ink); }
+
 /* stats sticker */
 .dash-stats {
   display: flex;

@@ -1,21 +1,38 @@
 /* Dashboard — pick a subject, pick a difficulty, start the session.
-   Also shows a small mock progress sticker. */
+   Also shows a small mock progress sticker and the logged-in user's
+   real name (saved as profile metadata at sign-up). */
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { subjects, difficulties, mockUser } from '../data/mockData'
 import { Flower, Star, Sparkle } from '../components/illustrations/Doodles'
+import { useAuth } from '../context/AuthContext'
 import './Dashboard.css'
 
 export default function Dashboard() {
+  const { user, signOut } = useAuth()
+
+  // real name from Supabase profile metadata; falls back for demo mode
+  const displayName = user?.user_metadata?.name ?? mockUser.name
+
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null)
   const [selectedDifficulty, setSelectedDifficulty] = useState('easy')
   const navigate = useNavigate()
 
   const canStart = selectedSubject !== null
 
-  // Demo start: go to the study game page (no real session is created yet).
+  // Start the study session: carry the chosen subject + difficulty
+  // to the Study Game page so it knows what to generate.
   const startSession = () => {
-    if (canStart) navigate('/study')
+    if (canStart) {
+      navigate('/study', {
+        state: { subject: selectedSubject, difficulty: selectedDifficulty },
+      })
+    }
+  }
+
+  const handleLogout = async () => {
+    await signOut()
+    navigate('/')
   }
 
   return (
@@ -23,12 +40,15 @@ export default function Dashboard() {
       {/* ---- welcome row ---- */}
       <section className="dash-welcome">
         <div>
-          <h1 className="dash-title">
-            Hey {mockUser.name}, <em>ready to ride?</em>
-          </h1>
-          <p className="dash-sub">
-            Pick a subject and a difficulty, then start your study session.
-          </p>
+        <h1 className="dash-title">
+          Hey {displayName}, <em>ready to ride?</em>
+        </h1>
+        <p className="dash-sub">
+          Pick a subject and a difficulty, then start your study session.
+        </p>
+        <button type="button" className="btn btn-cream btn-sm logout-btn" onClick={handleLogout}>
+          Log out
+        </button>
         </div>
         <div className="dash-stats sticker tilt-right">
           <div className="stat">
