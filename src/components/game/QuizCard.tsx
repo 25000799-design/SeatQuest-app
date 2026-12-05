@@ -80,7 +80,8 @@ export default function QuizCard(props: QuizCardProps) {
         {question.options.map((answer, index) => {
           let state = ''
           if (locked && lastAnswer !== null) {
-            if (answer === question.correctAnswer) state = 'correct'
+            const revealCorrect = wasCorrect || attempts >= maxAttempts
+            if (answer === question.correctAnswer && revealCorrect) state = 'correct'
             else if (answer === lastAnswer && !wasCorrect) state = 'wrong'
           }
           return (
