@@ -76,7 +76,7 @@ export default function CompletionCard({
             🚌 Play again
           </button>
         </div>
-        <p className="completion-note">A new session rolls fresh seat preferences.</p>
+        <p className="completion-note">Pick a new subject and difficulty for your next trip.</p>
       </div>
     </div>
   )

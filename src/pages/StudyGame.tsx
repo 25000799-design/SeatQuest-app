@@ -12,7 +12,7 @@
    question appear in the SAME spots. MCQ wrong ×3 → rider
    leaves, a replacement joins the queue, next question loads. */
 import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
 import { MockQuestionProvider } from '../game/providers'
@@ -33,6 +33,7 @@ interface SessionState {
 
 export default function StudyGame() {
   const location = useLocation()
+  const navigate = useNavigate()
   const session = (location.state as SessionState | null) ?? {}
   const subject = session.subject ?? 'biology'
   const difficulty = session.difficulty ?? 'easy'
@@ -79,8 +80,8 @@ export default function StudyGame() {
         guessStats={{ boarded: puzzle.boarded, leftBehind: 0 }}
         quizStats={quiz.stats}
         onRestart={() => {
-          loadedFor.current = null
-          puzzle.restart()
+          // fresh session: pick subject + difficulty again on the Dashboard
+          navigate('/dashboard')
         }}
       />
     )
