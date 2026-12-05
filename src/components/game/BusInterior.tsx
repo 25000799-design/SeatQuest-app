@@ -29,11 +29,15 @@ export default function BusInterior({
   return (
     <div className={`bus-interior ${seatPickActive ? 'picking' : ''}`}>
       <div className="bus-shell">
-        {/* ---------- FRONT label + driver cabin + door ---------- */}
+        {/* ---------- FRONT label + driver cabin + door + legend ---------- */}
         <div className="bus-zone-label zone-front">⬅ FRONT</div>
         <div className="bus-front-cabin">
           <span className="bus-driver-wheel" aria-hidden="true">🛞</span>
           <span className="bus-driver-label">Driver</span>
+          <span className="seat-legend">
+            <span className="legend-chip legend-window">W = window seat</span>
+            <span className="legend-chip legend-aisle">A = aisle seat</span>
+          </span>
           <span className="bus-door-badge" title="Entrance / exit door">🚪 Door</span>
         </div>
 
@@ -85,8 +89,11 @@ export default function BusInterior({
                   </span>
                 ) : (
                   <>
-                    <span className={`bus-seat-icon ${seat.isWindow ? 'win' : 'ais'}`} aria-hidden="true">💺</span>
-                    <span className="bus-seat-id">{seat.id}{seat.isWindow ? '·W' : '·A'}</span>
+                    <span className="bus-seat-icon" aria-hidden="true">💺</span>
+                    <span className={`bus-seat-tag ${seat.isWindow ? 'tag-window' : 'tag-aisle'}`}>
+                      {seat.isWindow ? 'W' : 'A'}
+                    </span>
+                    <span className="bus-seat-id">{seat.id}</span>
                   </>
                 )}
               </button>

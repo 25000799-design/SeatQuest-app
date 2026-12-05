@@ -1089,25 +1089,16 @@
   align-items: center;
 }
 
-/* drive off: shrink + slide far away, per direction */
-.departure-bus.dir-dashboard {
-  animation: bus-away-right 2.4s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
-}
-
+/* drive off to the RIGHT at the SAME SIZE — no shrinking */
+.departure-bus.dir-dashboard,
 .departure-bus.dir-progress {
-  animation: bus-away-left 2.4s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+  animation: bus-away-right 2.4s cubic-bezier(0.55, 0, 0.85, 0.45) forwards;
 }
 
 @keyframes bus-away-right {
-  0%   { transform: translateX(0) scale(1); opacity: 1; }
-  55%  { transform: translateX(28vw) scale(0.75); opacity: 1; }
-  100% { transform: translateX(120vw) scale(0.12); opacity: 0; }
-}
-
-@keyframes bus-away-left {
-  0%   { transform: translateX(0) scale(1); opacity: 1; }
-  55%  { transform: translateX(-28vw) scale(0.75); opacity: 1; }
-  100% { transform: translateX(-120vw) scale(0.12); opacity: 0; }
+  0%   { transform: translateX(0); opacity: 1; }
+  12%  { transform: translateX(3vw); opacity: 1; }
+  100% { transform: translateX(110vw); opacity: 1; }
 }
 
 .departure-riders {
@@ -1196,3 +1187,40 @@
 
 .bus-seat-id { color: var(--ink-soft); }
 .bus-seat-id:has(+ .win) { color: var(--blue-deep); }
+
+/* ---------- W / A seat tags + legend ---------- */
+.seat-legend {
+  display: flex;
+  gap: 0.4rem;
+  margin-left: auto;
+}
+
+.legend-chip {
+  font-size: 0.68rem;
+  font-weight: 900;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 0.12rem 0.55rem;
+  white-space: nowrap;
+}
+
+.legend-window { background: var(--powder-soft); color: var(--blue-deep); }
+.legend-aisle { background: var(--rose-soft); color: var(--pink-deep); }
+
+/* per-seat tag: W (window) or A (aisle) */
+.bus-seat-tag {
+  font-size: 0.6rem;
+  font-weight: 900;
+  line-height: 1;
+  border-radius: 6px;
+  padding: 0.1rem 0.42rem;
+  border: 2px solid var(--ink);
+}
+
+.tag-window { background: var(--powder-soft); color: var(--blue-deep); }
+.tag-aisle { background: var(--rose-soft); color: var(--pink-deep); }
+
+.bus-seat .bus-seat-id { font-size: 0.58rem; }
+
+/* occupied seats hide the tag — the rider card fills the seat */
+.bus-seat.occupied .bus-seat-tag { display: none; }
