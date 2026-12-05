@@ -976,3 +976,45 @@
   .bus-stop-side { justify-content: center; }
   .puzzle-bottom { grid-template-columns: 1fr; }
 }
+
+/* ---------- bus stop: show all waiting characters in a wrap grid ---------- */
+.bus-stop-side {
+  align-items: stretch;
+}
+
+.queue-wrap {
+  flex: 1;
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  border-radius: 16px;
+  box-shadow: var(--shadow-soft);
+  padding: 0.7rem 0.8rem 0.9rem;
+}
+
+.queue-count {
+  font-size: 0.75rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  text-align: center;
+  margin-bottom: 0.45rem;
+}
+
+.queue-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.35rem 0.2rem;
+  justify-items: center;
+}
+
+.queue-grid .queue-char {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: queue-idle 2.6s ease-in-out infinite;
+}
+
+.queue-grid .waiting-name { font-size: 0.62rem; }
+
+.queue-char.replacement .waiting-name { color: var(--violet-deep); }

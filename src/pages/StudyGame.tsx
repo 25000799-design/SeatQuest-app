@@ -139,13 +139,22 @@ export default function StudyGame() {
             <span className="stop-sign-icon">🚏</span>
             <span className="stop-sign-text">BUS<br />STOP</span>
           </div>
-          <div className="queue-mini">
-            {puzzle.waiting.slice(0, 5).map((p, i) => (
-              <div key={p.id} className="queue-char" style={{ zIndex: 5 - i }}>
-                <Character size={40} color={p.color} mood="happy" />
-                <span className="waiting-name">{p.name}</span>
-              </div>
-            ))}
+          <div className="queue-wrap">
+            <p className="queue-count">
+              {puzzle.waiting.length} waiting
+            </p>
+            <div className="queue-grid">
+              {puzzle.waiting.map((p, i) => (
+                <div
+                  key={p.id}
+                  className={`queue-char ${i < 10 ? 'original' : 'replacement'}`}
+                  style={{ animationDelay: `${(i % 4) * 0.35}s` }}
+                >
+                  <Character size={40} color={p.color} mood="happy" />
+                  <span className="waiting-name">{p.name}</span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>
