@@ -67,7 +67,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signUp(name: string, email: string, password: string): Promise<AuthResult> {
     if (!isSupabaseConfigured) {
-      return { error: 'Supabase is not configured yet — add your URL and key to the .env file.' }
+      // demo mode: accept anything and set a fake user so the game is playable
+      setUser({ id: 'demo-user', email, user_metadata: { name } } as unknown as Session['user'])
+      return { error: null }
     }
     const { error } = await supabase.auth.signUp({
       email,
@@ -79,7 +81,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   async function signIn(email: string, password: string): Promise<AuthResult> {
     if (!isSupabaseConfigured) {
-      return { error: 'Supabase is not configured yet — add your URL and key to the .env file.' }
+      // demo mode: accept anything and set a fake user so the game is playable
+      setUser({ id: 'demo-user', email, user_metadata: { name: 'Explorer' } } as unknown as Session['user'])
+      return { error: null }
     }
     const { error } = await supabase.auth.signInWithPassword({ email, password })
     return { error: error ? friendlyError(error.message) : null }
