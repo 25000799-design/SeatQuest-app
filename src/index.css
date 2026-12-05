@@ -1,43 +1,58 @@
 /* ============================================================
    SeatQuest — global design system
-   A colourful editorial scrapbook: cream paper, pink & coral
-   sections with scalloped edges, turquoise accents, stickers.
+   Modern playful educational: pale lavender paper, soft vibrant
+   accents (lavender/powder/rose/gold/mint/peach), navy ink.
    ============================================================ */
 
 /* ---------- 1. Design tokens (our colour & style vocabulary) ---------- */
 :root {
   /* Colours */
-  --cream: #fdf6ec;        /* warm paper background */
-  --paper: #fffaf2;        /* lighter card paper */
-  --pink: #ff7fa8;         /* vibrant pink */
-  --pink-soft: #ffd3e2;    /* pastel pink */
-  --coral: #ff6f61;        /* coral */
-  --coral-soft: #ffcfc5;   /* pastel coral */
-  --blue: #4cc5e0;         /* turquoise / sky blue */
-  --blue-soft: #d2eef7;    /* pastel blue */
-  --green: #6cbf6a;        /* soft green */
-  --green-soft: #dcefd8;   /* pastel green */
-  --yellow: #ffcf5c;       /* sunny yellow */
-  --yellow-soft: #ffefc7;  /* pastel yellow */
-  --ink: #33302e;          /* main text (soft black) */
-  --ink-soft: #665f58;     /* secondary text — dark enough for small text on cream */
+  --lavender: #B5A5F5;
+  --lavender-soft: #E6DFFF;
+  --powder: #8DB9F5;
+  --powder-soft: #DCE8FD;
+  --rose: #F29BB8;
+  --rose-soft: #FCE1EA;
+  --gold: #FFD16F;
+  --gold-soft: #FFF1D6;
+  --mint: #91D5B5;
+  --mint-soft: #E3F6EC;
+  --peach: #FFA982;
+  --peach-soft: #FFE6D9;
 
-  /* Deep accents — readable text colours for use on cream/pastel backgrounds */
-  --pink-deep: #c22b57;
-  --coral-deep: #b5301e;
-  --blue-deep: #0e6a81;
-  --green-deep: #2e7d32;
+  /* legacy aliases — existing components keep working, recoloured */
+  --cream: #F3F1FC;        /* pale lavender page background */
+  --paper: #FFFFFF;
+  --pink: #F29BB8;
+  --pink-soft: #FCE1EA;
+  --coral: #FFA982;
+  --coral-soft: #FFE6D9;
+  --blue: #8DB9F5;
+  --blue-soft: #DCE8FD;
+  --green: #91D5B5;
+  --green-soft: #E3F6EC;
+  --yellow: #FFD16F;
+  --yellow-soft: #FFF1D6;
+  --ink: #26243D;          /* dark navy-charcoal text */
+  --ink-soft: #5C5878;
+
+  /* Deep accents — readable text colours on pastel backgrounds */
+  --pink-deep: #C24B7A;
+  --coral-deep: #C46A3E;
+  --blue-deep: #3D6BC4;
+  --green-deep: #3D8C63;
+  --violet-deep: #6C55C9;
 
   /* Typography */
   --font-display: 'Fraunces', 'Georgia', serif;
   --font-body: 'Nunito', 'Segoe UI', sans-serif;
 
   /* Shapes */
-  --radius-lg: 26px;
-  --radius-md: 18px;
+  --radius-lg: 22px;
+  --radius-md: 16px;
   --radius-pill: 999px;
-  --shadow-soft: 0 6px 0 rgba(51, 48, 46, 0.12);
-  --shadow-sticker: 4px 5px 0 rgba(51, 48, 46, 0.15);
+  --shadow-soft: 0 8px 24px rgba(60, 50, 110, 0.10);
+  --shadow-sticker: 0 10px 26px rgba(60, 50, 110, 0.14);
 }
 
 /* ---------- 2. Base resets ---------- */
@@ -55,9 +70,11 @@ body {
   font-family: var(--font-body);
   color: var(--ink);
   background-color: var(--cream);
-  /* faint hand-drawn dot texture on the cream paper */
-  background-image: radial-gradient(rgba(51, 48, 46, 0.05) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
+  /* faint lavender grid — notebook-inspired, subtle */
+  background-image:
+    linear-gradient(rgba(108, 85, 201, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(108, 85, 201, 0.05) 1px, transparent 1px);
+  background-size: 26px 26px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
