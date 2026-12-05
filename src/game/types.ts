@@ -42,13 +42,6 @@ export interface SeatRequest {
   preferredSeat: string   // e.g. 'window seat'
 }
 
-export interface GuessFeedback {
-  characterId: string
-  characterName: string
-  preferredSeat: string
-  boarded: boolean        // true = boarded; false = left behind
-}
-
 export interface BusGameState {
   sessionId: number
   subject: string
@@ -57,8 +50,7 @@ export interface BusGameState {
   request: SeatRequest | null           // the rider currently asking (their question is active)
   seats: (string | null)[]              // seat index → characterId (null = empty)
   waiting: string[]                     // characterIds still outside
-  leftBehind: string[]                  // characterIds that failed their question
-  feedback: GuessFeedback | null        // boarding result waiting to be dismissed
+  lastBoardedId: string | null          // characterId of the most recent boarding (animation)
   guessStats: { boarded: number; leftBehind: number }
 }
 

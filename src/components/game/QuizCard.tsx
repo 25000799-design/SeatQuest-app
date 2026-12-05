@@ -110,9 +110,9 @@ export default function QuizCard(props: QuizCardProps) {
         <div className={`quiz-feedback ${wasCorrect ? 'good' : 'oops'}`}>
           <p>
             {wasCorrect
-              ? `✅ Correct! ${riderName ?? 'The rider'} boards the bus and takes the ${riderSeat}.`
+              ? `✅ Correct! ${riderName ?? 'The rider'} boards the bus and takes the ${riderSeat}!`
               : finalFail
-                ? `❌ All ${maxAttempts} attempts used. The correct answer was "${question.correctAnswer}". ${riderName ?? 'The rider'} stays at the stop.`
+                ? `❌ All ${maxAttempts} attempts used. The correct answer was "${question.correctAnswer}". Nobody boards this time — here comes another question!`
                 : `❌ Not quite — here's a hint before your next try. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} left.`}
           </p>
 

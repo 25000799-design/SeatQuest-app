@@ -7,11 +7,12 @@
    interface — swap the line and everything else keeps working.
    The OpenAI-backed questionService remains untouched for later.
 
-   Flow: each waiting rider asks for their preferred seat and one
-   question → 3 attempts with hints after every wrong answer →
-   correct = rider boards their preferred seat; all 3 wrong =
-   rider left behind (bus can't take off) → repeat for every
-   rider. All board = the bus takes off! 🚌 */
+   Bus Boarding Challenge flow: 10 characters wait with 10 empty
+   seats. Each CORRECT answer (within 3 attempts, hints after
+   every wrong try) boards ONE character into a seat. A wrong
+   question boards nobody — a new question is presented instead.
+   Questions keep coming until all 10 boarded, then the bus
+   departs. 🚌 */
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { subjects } from '../data/mockData'
@@ -19,7 +20,6 @@ import { useQuizEngine } from '../game/useQuizEngine'
 import { useBusGame } from '../game/useBusGame'
 import { MockQuestionProvider } from '../game/providers'
 import QuizCard from '../components/game/QuizCard'
-import RequestCard from '../components/game/RequestCard'
 import BusScene from '../components/game/BusScene'
 import CompletionCard from '../components/game/CompletionCard'
 import { Flower } from '../components/illustrations/Doodles'
@@ -49,32 +49,37 @@ export default function StudyGame() {
   const quiz = useQuizEngine(ACTIVE_PROVIDER, subject, difficulty)
   const bus = useBusGame(subject, difficulty)
 
-  // when a question resolves, tell the bus game (boards or leaves behind the rider)
+  // when a question resolves, tell the bus game (boards one rider or none)
   useEffect(() => {
     quiz.setOnResolved(bus.quizResolved)
   })
 
-  /* ---------- win / lose screens (but let the boarding result
-     + explanation show first if a rider was just resolved) ---------- */
-  if (bus.gameOver && !bus.state.feedback) {
+  // the first rider steps up as soon as the game opens
+  useEffect(() => {
+    if (!bus.state.request) {
+      bus.callNextRider()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  /* ---------- completion screen (only ending: everyone boarded) ---------- */
+  if (bus.completed) {
     return (
       <CompletionCard
-        won={bus.completed}
         seats={bus.state.seats}
-        leftBehind={bus.state.leftBehind}
         guessStats={bus.state.guessStats}
         quizStats={quiz.stats}
         onRestart={() => {
           bus.restart()
           quiz.loadNextQuestion()
+          bus.callNextRider()
         }}
       />
     )
   }
 
-  /* ---------- loading state (only while fetching a rider's question;
-     before any rider is called, the call-rider banner shows instead) ---------- */
-  if (quiz.phase === 'loading' && bus.state.request) {
+  /* ---------- loading state (while fetching the next question) ---------- */
+  if (quiz.phase === 'loading') {
     return (
       <div className="study container">
         <header className="study-header">
@@ -117,6 +122,7 @@ export default function StudyGame() {
 
   /* ---------- the game screen ---------- */
   const request = bus.state.request
+  const boarded = bus.seatsFilled
 
   return (
     <div className="study container">
@@ -125,36 +131,17 @@ export default function StudyGame() {
         <p className="study-meta">
           {subjectInfo?.emoji} {subjectInfo?.name} · {difficulty}
         </p>
+        <span className="counter-pill counter-filled boarding-progress-pill">
+          🚌 {boarded}/{bus.state.seats.length} boarded
+        </span>
         <Flower size={34} color="#ff7fa8" className="study-flower" />
       </header>
 
       <div className="study-grid">
-        {/* ---- left column: boarding result + quiz ---- */}
+        {/* ---- left column: the quiz ---- */}
         <div className="game-left">
-          {/* boarding result waiting to be dismissed */}
-          {bus.state.feedback && (
-            <RequestCard feedback={bus.state.feedback} onDismiss={bus.dismiss} />
-          )}
-
-          {/* "next rider steps up" banner */}
-          {!request && !bus.state.feedback && (
-            <section className="sticker ticket-ready-card">
-              <p>👋 <strong>A rider is waiting to board!</strong> Call them up to hear their seat request.</p>
-              <button
-                type="button"
-                className="btn btn-yellow"
-                onClick={() => {
-                  bus.callNextRider()
-                  quiz.loadNextQuestion()
-                }}
-              >
-                Call the next rider →
-              </button>
-            </section>
-          )}
-
-          {/* the rider's question (hidden while the next one loads) */}
-          {request && quiz.question && quiz.phase !== 'loading' && (
+          {/* the current rider's question */}
+          {request && quiz.question && (
             <QuizCard
               question={quiz.question}
               phase={quiz.phase}
@@ -177,9 +164,9 @@ export default function StudyGame() {
         <BusScene
           seats={bus.state.seats}
           waiting={bus.state.waiting}
-          leftBehind={bus.state.leftBehind}
           preferences={bus.state.preferences}
           hasRider={request !== null}
+          justBoarded={bus.state.lastBoardedId}
         />
       </div>
     </div>

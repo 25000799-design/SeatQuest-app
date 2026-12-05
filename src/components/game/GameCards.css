@@ -279,3 +279,76 @@
   .preference-choice { min-width: 120px; }
   .completion-card { padding: 2.2rem 1.4rem; }
 }
+
+/* ---------- Bus Boarding Challenge ---------- */
+
+/* seat just claimed by a correctly-answered rider */
+.seat-blob.just-boarded {
+  animation: seat-pop 0.9s ease;
+  box-shadow: 0 0 0 4px var(--yellow-soft), 0 0 18px 6px rgba(255, 207, 92, 0.75);
+}
+
+@keyframes seat-pop {
+  0% { transform: scale(0.5) rotate(-8deg); }
+  55% { transform: scale(1.18) rotate(3deg); }
+  100% { transform: scale(1) rotate(-2deg); }
+}
+
+/* boarding progress bar */
+.boarding-progress {
+  position: relative;
+  margin: 0.9rem auto 0.2rem;
+  max-width: 320px;
+  height: 26px;
+  background: var(--pink-soft);
+  border: 2.5px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.boarding-progress-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--green) 0 10px,
+    #7ed07e 10px 20px
+  );
+  transition: width 0.6s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.boarding-progress-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
+/* header progress pill */
+.boarding-progress-pill {
+  font-weight: 900;
+}
+
+/* fully loaded bus wiggles, ready to depart */
+.bus-full {
+  animation: bus-ready 1.2s ease-in-out infinite;
+}
+
+@keyframes bus-ready {
+  0%, 100% { transform: translateY(0) rotate(-1deg); }
+  50% { transform: translateY(-8px) rotate(1deg); }
+}
+
+/* departing bus on the completion screen */
+.completion-bus-departing {
+  animation: bus-depart 2.4s ease-in-out infinite;
+}
+
+@keyframes bus-depart {
+  0% { transform: translateX(-12px); opacity: 1; }
+  55% { transform: translateX(10px); opacity: 1; }
+  75% { transform: translateX(26px); opacity: 0.85; }
+  100% { transform: translateX(-12px); opacity: 1; }
+}

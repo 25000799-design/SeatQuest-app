@@ -6,9 +6,10 @@
    re-renders and page refreshes keep the same assignment.
    A new session (new sessionId) rolls new preferences.
 
-   The quiz engine talks to the bus game through the callback
-   it registers: correct answer → the rider boards their
-   preferred seat; all 3 attempts wrong → rider left behind.
+   Bus Boarding Challenge flow: each correct answer boards the
+   next waiting character. A wrong question boards nobody and
+   the game simply continues with a new question — no losing,
+   the bus departs only when all 10 boarded.
    ============================================================ */
 import { useCallback, useRef, useState } from 'react'
 import type { BusGameState } from './types'
@@ -18,11 +19,9 @@ import {
   createSession,
   beginRequest,
   resolveRequest,
-  dismissFeedback,
   isComplete,
   isGameOver,
 } from './busLogic'
-
 const STORAGE_KEY = 'seatquest-bus-session'
 
 interface StoredSession {
@@ -86,18 +85,20 @@ export function useBusGame(subject: string, difficulty: string) {
 
   /* ---------- actions (all delegate to the pure functions) ---------- */
 
-  /** the next waiting rider steps forward with their seat request */
+  /** the next waiting rider steps forward (also used to start the game) */
   const callNextRider = useCallback(() => {
     setState(beginRequest(stateRef.current))
   }, [])
 
-  /** called by the quiz engine when a question is resolved */
+  /** called by the quiz engine when a question is resolved:
+      correct boards one rider, wrong boards nobody — then the
+      next rider's question begins automatically */
   const quizResolved = useCallback((quizCorrect: boolean) => {
-    setState(resolveRequest(stateRef.current, quizCorrect))
-  }, [])
-
-  const dismiss = useCallback(() => {
-    setState(dismissFeedback(stateRef.current))
+    let next = resolveRequest(stateRef.current, quizCorrect)
+    if (!isGameOver(next)) {
+      next = beginRequest(next)
+    }
+    setState(next)
   }, [])
 
   const restart = useCallback(() => {
@@ -123,7 +124,6 @@ export function useBusGame(subject: string, difficulty: string) {
     gameOver: isGameOver(state),
     callNextRider,
     quizResolved,
-    dismiss,
     restart,
   }
 }
