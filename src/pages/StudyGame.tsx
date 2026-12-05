@@ -163,7 +163,6 @@ export default function StudyGame() {
               maxAttempts={quiz.maxAttempts}
               lastAnswer={quiz.lastAnswer}
               wasCorrect={quiz.wasCorrect}
-              showExplanation={quiz.showExplanation}
               hintsUsed={quiz.hintsUsed}
               riderName={riderNameOf(request.characterId)}
               riderSeat={request.preferredSeat}

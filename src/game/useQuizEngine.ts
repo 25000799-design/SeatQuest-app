@@ -31,7 +31,6 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
   const [attempts, setAttempts] = useState(0)
   const [lastAnswer, setLastAnswer] = useState<string | null>(null)
   const [wasCorrect, setWasCorrect] = useState(false)
-  const [showExplanation, setShowExplanation] = useState(false)
   const [stats, setStats] = useState<QuizStats>({
     questionsAnswered: 0,
     correctFirstTry: 0,
@@ -50,7 +49,6 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
     setLoadError(null)
     setAttempts(0)
     setLastAnswer(null)
-    setShowExplanation(false)
     setWasCorrect(false)
     try {
       const q = await provider.getQuestion({ subject, difficulty, excludeIds: askedIds.current })
@@ -129,8 +127,6 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
     }
   }, [phase, question, wasCorrect, attempts])
 
-  const revealExplanation = useCallback(() => setShowExplanation(true), [])
-
   const remainingAttempts = MAX_ATTEMPTS - attempts
   const hintsUsed = Math.min(attempts, question?.hints.length ?? 0)
 
@@ -143,13 +139,11 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
     maxAttempts: MAX_ATTEMPTS,
     lastAnswer,
     wasCorrect,
-    showExplanation,
     hintsUsed,
     stats,
     loadNextQuestion,
     answer,
     acknowledge,
-    revealExplanation,
     setOnResolved: (cb: (correct: boolean) => void) => {
       onResolvedRef.current = cb
     },

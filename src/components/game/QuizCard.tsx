@@ -13,7 +13,6 @@ interface QuizCardProps {
   maxAttempts: number
   lastAnswer: string | null
   wasCorrect: boolean
-  showExplanation: boolean
   hintsUsed: number
   riderName: string | null
   riderSeat: string | null
@@ -31,7 +30,6 @@ export default function QuizCard(props: QuizCardProps) {
     maxAttempts,
     lastAnswer,
     wasCorrect,
-    showExplanation,
     hintsUsed,
     riderName,
     riderSeat,
@@ -43,7 +41,6 @@ export default function QuizCard(props: QuizCardProps) {
   const locked = phase !== 'unanswered'
   const resolved = phase === 'resolved'
   const finalFail = phase === 'feedback' && !wasCorrect && attempts >= maxAttempts
-  const showExplanationNow = showExplanation || wasCorrect || finalFail
 
   return (
     <section className="sticker quiz-card">
