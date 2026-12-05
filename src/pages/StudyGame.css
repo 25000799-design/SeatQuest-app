@@ -1062,3 +1062,137 @@
   border-radius: var(--radius-pill);
   padding: 0.1rem 0.55rem;
 }
+
+/* ============================================================
+   Bus departure overlay — plays before navigation, both buttons
+   ============================================================ */
+.completion-wrap { position: relative; }
+
+.completion-card.fading { opacity: 0.25; transition: opacity 0.6s ease; }
+
+.departure-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: linear-gradient(180deg, var(--lavender-soft), var(--powder-soft));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.4rem;
+  overflow: hidden;
+}
+
+.departure-bus {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* drive off: shrink + slide far away, per direction */
+.departure-bus.dir-dashboard {
+  animation: bus-away-right 2.4s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+}
+
+.departure-bus.dir-progress {
+  animation: bus-away-left 2.4s cubic-bezier(0.5, 0, 0.75, 0.4) forwards;
+}
+
+@keyframes bus-away-right {
+  0%   { transform: translateX(0) scale(1); opacity: 1; }
+  55%  { transform: translateX(28vw) scale(0.75); opacity: 1; }
+  100% { transform: translateX(120vw) scale(0.12); opacity: 0; }
+}
+
+@keyframes bus-away-left {
+  0%   { transform: translateX(0) scale(1); opacity: 1; }
+  55%  { transform: translateX(-28vw) scale(0.75); opacity: 1; }
+  100% { transform: translateX(-120vw) scale(0.12); opacity: 0; }
+}
+
+.departure-riders {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.departure-text {
+  font-weight: 900;
+  font-size: 1.2rem;
+  color: var(--ink);
+  animation: depart-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes depart-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.55; }
+}
+
+/* ============================================================
+   Bus layout labels — FRONT/BACK, window edges, wide aisle, door
+   ============================================================ */
+.bus-zone-label {
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ink-soft);
+  margin-bottom: 0.25rem;
+}
+
+.bus-zone-label.zone-front { text-align: left; }
+.bus-zone-label.zone-back { text-align: right; margin-top: 0.3rem; }
+
+.bus-door-badge {
+  margin-left: auto;
+  font-size: 0.72rem;
+  font-weight: 900;
+  background: var(--mint-soft);
+  color: var(--green-deep);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  padding: 0.1rem 0.55rem;
+}
+
+.bus-edge-label {
+  display: grid;
+  place-items: center;
+  font-size: 0.58rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--powder);
+  writing-mode: vertical-rl;
+  text-align: center;
+}
+
+.bus-edge-label.edge-right { transform: rotate(180deg); }
+
+/* wider, clearly-labelled aisle */
+.bus-aisle {
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.95) 0 16px,
+    rgba(181, 165, 245, 0.18) 16px 20px
+  );
+  border: 2px dashed var(--lavender);
+  border-radius: 10px;
+  min-height: 12px;
+  z-index: 0;
+}
+
+.bus-aisle-label {
+  font-size: 0.6rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: var(--violet-deep);
+  opacity: 0.75;
+  white-space: nowrap;
+}
+
+/* window vs aisle seat markers on empty seats */
+.bus-seat-icon.win { opacity: 1; }
+.bus-seat-icon.ais { opacity: 0.82; }
+
+.bus-seat-id { color: var(--ink-soft); }
+.bus-seat-id:has(+ .win) { color: var(--blue-deep); }

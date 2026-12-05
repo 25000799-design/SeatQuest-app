@@ -1,0 +1,106 @@
+/* ============================================================
+   gameStats — daily per-subject progress tracking.
+
+   Records every COMPLETED game (10/10 boarded) in localStorage,
+   keyed by date, so the Progress page can show today's results.
+   Replaying a subject adds a record — previous ones are kept.
+   ============================================================ */
+
+export interface GameRecord {
+  date: string        // 'YYYY-MM-DD' (local)
+  subject: string     // subject id, e.g. 'mathematics'
+  subjectName: string
+  scorePercent: number   // correct answers / questions answered
+  boarded: number
+  questionsAnswered: number
+  correctAnswers: number
+}
+
+const STORAGE_KEY = 'seatquest-game-stats'
+
+function today(): string {
+  const d = new Date()
+  const m = `${d.getMonth() + 1}`.padStart(2, '0')
+  const day = `${d.getDate()}`.padStart(2, '0')
+  return `${d.getFullYear()}-${m}-${day}`
+}
+
+export function loadRecords(): GameRecord[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveRecords(records: GameRecord[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
+  } catch {
+    // storage unavailable — progress just won't persist
+  }
+}
+
+/** record a completed game (called once when the 10th passenger boards) */
+export function recordGame(record: Omit<GameRecord, 'date'>) {
+  const full: GameRecord = { ...record, date: today() }
+  const records = loadRecords()
+  records.push(full)
+  saveRecords(records)
+  return full
+}
+
+export interface SubjectDayStats {
+  subject: string
+  subjectName: string
+  timesPlayed: number
+  latestPercent: number
+  averagePercent: number   // overall performance today
+}
+
+export interface DailySummary {
+  totalGames: number
+  subjectsAttempted: number
+  overallPercent: number
+  perSubject: SubjectDayStats[]
+}
+
+/** aggregate today's records per subject */
+export function getDailySummary(): DailySummary {
+  const t = today()
+  const todays = loadRecords().filter((r) => r.date === t)
+
+  const bySubject = new Map<string, GameRecord[]>()
+  for (const r of todays) {
+    const list = bySubject.get(r.subject) ?? []
+    list.push(r)
+    bySubject.set(r.subject, list)
+  }
+
+  const perSubject: SubjectDayStats[] = [...bySubject.entries()].map(([subject, list]) => ({
+    subject,
+    subjectName: list[0].subjectName,
+    timesPlayed: list.length,
+    latestPercent: list[list.length - 1].scorePercent,
+    averagePercent: Math.round(
+      list.reduce((sum, r) => sum + r.scorePercent, 0) / list.length,
+    ),
+  }))
+
+  // most-played first, then by average
+  perSubject.sort((a, b) => b.timesPlayed - a.timesPlayed || b.averagePercent - a.averagePercent)
+
+  const overall = todays.length
+    ? Math.round(todays.reduce((sum, r) => sum + r.scorePercent, 0) / todays.length)
+    : 0
+
+  return {
+    totalGames: todays.length,
+    subjectsAttempted: bySubject.size,
+    overallPercent: overall,
+    perSubject,
+  }
+}

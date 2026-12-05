@@ -1,5 +1,8 @@
 /* BusInterior — clickable top-down bus interior with 16 varied
    seats. The player picks a seat here during the seat-pick phase.
+   The layout is fully labelled: FRONT/BACK, window/aisle seats,
+   the central aisle and the entrance door. All empty seats look
+   identical — no hints about which seat fits a request.
    Purely visual + selection callback: rules live in usePuzzleGame. */
 import type { BusSeat } from '../../game/seatMap'
 import { BUS_SEATS } from '../../game/seatMap'
@@ -11,7 +14,6 @@ interface BusInteriorProps {
   characters: Record<string, { name: string; color: string; emoji: string }>
   seatPickActive: boolean
   selection: string | null
-  validSeats: string[] | null              // highlighted when picking
   lastBoardedSeat: string | null
   onSelectSeat: (seatId: string) => void
 }
@@ -21,28 +23,36 @@ export default function BusInterior({
   characters,
   seatPickActive,
   selection,
-  validSeats,
   lastBoardedSeat,
   onSelectSeat,
 }: BusInteriorProps) {
   return (
     <div className={`bus-interior ${seatPickActive ? 'picking' : ''}`}>
       <div className="bus-shell">
-        {/* driver cabin */}
+        {/* ---------- FRONT label + driver cabin + door ---------- */}
+        <div className="bus-zone-label zone-front">⬅ FRONT</div>
         <div className="bus-front-cabin">
           <span className="bus-driver-wheel" aria-hidden="true">🛞</span>
           <span className="bus-driver-label">Driver</span>
-          <span className="bus-door" aria-hidden="true">🚪</span>
+          <span className="bus-door-badge" title="Entrance / exit door">🚪 Door</span>
         </div>
 
-        {/* seat grid: rows of seats around a central aisle */}
-        <div className="bus-seat-grid">
+        {/* ---------- side labels: window edges + aisle ---------- */}
+        <div className="bus-seat-grid" data-testid="bus-grid">
+          {/* LEFT window strip */}
+          <div className="bus-edge-label edge-left" style={{ gridRow: '1 / 4', gridColumn: '1' }}>
+            🪟 WINDOW
+          </div>
+          {/* RIGHT window strip */}
+          <div className="bus-edge-label edge-right" style={{ gridRow: '1 / 4', gridColumn: '15' }}>
+            WINDOW 🪟
+          </div>
+
           {BUS_SEATS.map((seat: BusSeat) => {
             const occupantId = bus[seat.id]
             const occ = occupantId ? characters[occupantId] : null
             const isFree = !occupantId
             const clickable = seatPickActive && isFree
-            const isValid = validSeats?.includes(seat.id) ?? false
             const classes = [
               'bus-seat',
               `orient-${seat.orientation}`,
@@ -50,7 +60,6 @@ export default function BusInterior({
               occ ? 'occupied' : 'empty',
               clickable ? 'clickable' : '',
               selection === seat.id ? 'selected' : '',
-              isValid && seatPickActive ? 'valid-hint' : '',
               lastBoardedSeat === seat.id ? 'just-boarded' : '',
             ].filter(Boolean).join(' ')
 
@@ -59,10 +68,10 @@ export default function BusInterior({
                 key={seat.id}
                 type="button"
                 className={classes}
-                style={{ gridRow: seat.row + 1, gridColumn: seat.col + 1 }}
+                style={{ gridRow: seat.row + 1, gridColumn: seat.col + 2 }}
                 disabled={!clickable}
                 onClick={() => clickable && onSelectSeat(seat.id)}
-                aria-label={`Seat ${seat.id}${occ ? ` — ${occ.name}` : ' — empty'}${seat.isWindow ? ', window' : ''}${seat.isFront ? ', front' : ''}${seat.isBack ? ', back' : ''}`}
+                aria-label={`Seat ${seat.id}${occ ? ` — ${occ.name}` : ' — empty'}${seat.isWindow ? ', window' : ''}${seat.isAisle ? ', aisle' : ''}${seat.isFront ? ', front' : ''}${seat.isBack ? ', back' : ''}`}
                 title={
                   occ
                     ? `${occ.name} (seated)`
@@ -76,20 +85,22 @@ export default function BusInterior({
                   </span>
                 ) : (
                   <>
-                    <span className="bus-seat-icon" aria-hidden="true">💺</span>
-                    <span className="bus-seat-id">{seat.id}</span>
+                    <span className={`bus-seat-icon ${seat.isWindow ? 'win' : 'ais'}`} aria-hidden="true">💺</span>
+                    <span className="bus-seat-id">{seat.id}{seat.isWindow ? '·W' : '·A'}</span>
                   </>
                 )}
               </button>
             )
           })}
 
-          {/* the aisle strip rendered between the two bench rows */}
-          <div className="bus-aisle" style={{ gridRow: '2', gridColumn: '2 / 15' }} aria-hidden="true" />
+          {/* the wide central AISLE strip between the bench rows */}
+          <div className="bus-aisle" style={{ gridRow: '1 / 4', gridColumn: '3 / 15' }} aria-hidden="true">
+            <span className="bus-aisle-label">⬆ FRONT&ensp;·&ensp;AISLE&ensp;·&ensp;BACK ⬇</span>
+          </div>
         </div>
 
-        {/* rear */}
-        <div className="bus-rear" aria-hidden="true">🛋️ back</div>
+        {/* ---------- BACK label ---------- */}
+        <div className="bus-zone-label zone-back">BACK ➡</div>
       </div>
 
       {seatPickActive && (

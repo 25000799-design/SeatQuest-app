@@ -1,80 +1,107 @@
-/* Progress — sample completed sessions + a friendly summary.
-   All data is fake (see mockData.ts). */
-import { sampleSessions, mockUser } from '../data/mockData'
+/* Progress — TODAY's real gameplay results, tracked automatically
+   by gameStats.ts when a game reaches 10/10. Shows a daily
+   overview + per-subject cards (times played, latest result,
+   overall performance) with progress bars. */
+import { Link } from 'react-router-dom'
+import { getDailySummary } from '../game/gameStats'
+import { subjects, mockUser } from '../data/mockData'
 import { Star, Sparkle, Flower } from '../components/illustrations/Doodles'
 import './Progress.css'
 
-// total correct answers across all sample sessions
-const totalCorrect = sampleSessions.reduce((sum, s) => sum + s.score, 0)
-const totalQuestions = sampleSessions.reduce((sum, s) => sum + s.total, 0)
-const average = Math.round((totalCorrect / totalQuestions) * 100)
-
-const bestSubject = 'Biology'
-
 export default function Progress() {
+  const summary = getDailySummary()
+  const today = new Date().toLocaleDateString('en-MY', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  })
+
   return (
     <div className="progress container">
       <header className="progress-header">
-        <h1 className="progress-title">Your <em>journey</em> so far</h1>
-        <p className="progress-sub">
-          Every question answered is a mile travelled. Here's your trip log!
-        </p>
+        <h1 className="progress-title">Today's <em>journey</em> report</h1>
+        <p className="progress-sub">{today} — every completed bus trip counts!</p>
         <Star size={34} className="progress-star" />
       </header>
 
-      {/* ---- summary: three playful stat stickers ---- */}
+      {/* ---- daily overview ---- */}
       <section className="summary-row">
         <div className="sticker summary-card sum-pink tilt-left">
           <span className="summary-emoji">🎫</span>
-          <p className="summary-num">{sampleSessions.length}</p>
-          <p className="summary-label">rides completed</p>
+          <p className="summary-num">{summary.totalGames}</p>
+          <p className="summary-label">games played today</p>
         </div>
         <div className="sticker summary-card sum-blue tilt-right">
-          <span className="summary-emoji">✅</span>
-          <p className="summary-num">{average}%</p>
-          <p className="summary-label">average score</p>
+          <span className="summary-emoji">📚</span>
+          <p className="summary-num">{summary.subjectsAttempted}</p>
+          <p className="summary-label">subjects attempted</p>
         </div>
         <div className="sticker summary-card sum-yellow tilt-left">
-          <span className="summary-emoji">🏆</span>
-          <p className="summary-num">{bestSubject}</p>
-          <p className="summary-label">best subject</p>
+          <span className="summary-emoji">🎯</span>
+          <p className="summary-num">{summary.overallPercent}%</p>
+          <p className="summary-label">overall performance</p>
         </div>
       </section>
 
-      {/* ---- session log: a coral scalloped band ---- */}
-      <section
-        className="sessions-band has-scallop scallop-top scallop-bottom"
-        style={{ ['--scallop-color' as string]: 'var(--cream)' }}
-      >
-        <div className="sessions-inner">
-          <h2 className="sessions-title">Ride <em>log</em></h2>
-          <Sparkle size={24} color="#ffefc7" className="sessions-sparkle" />
+      {/* ---- per-subject daily results ---- */}
+      <section className="subject-results">
+        <h2 className="progress-heading">
+          Subject <em>results</em>
+          <Sparkle size={22} color="#8DB9F5" />
+        </h2>
 
-          <ul className="sessions-list">
-            {sampleSessions.map((session, i) => {
-              const pct = Math.round((session.score / session.total) * 100)
+        {summary.perSubject.length === 0 ? (
+          <div className="empty-state sticker text-center">
+            <p className="empty-emoji">🚌</p>
+            <p className="empty-title">No trips completed yet today.</p>
+            <p className="empty-sub">
+              Finish a game (seat all 10 passengers) and your results will appear here automatically.
+            </p>
+            <Link to="/dashboard" className="btn btn-violet">🚌 Pick a subject to play</Link>
+          </div>
+        ) : (
+          <div className="subject-cards-grid">
+            {summary.perSubject.map((s) => {
+              const meta = subjects.find((x) => x.id === s.subject)
               return (
-                <li key={i} className={`session-row ${i % 2 ? 'odd' : ''}`}>
-                  <span className="session-emoji">{session.emoji}</span>
-                  <span className="session-subject">{session.subject}</span>
-                  <span className="session-date">{session.date}</span>
-                  <span className="session-score">{session.score}/{session.total}</span>
-                  <div className="session-track" aria-hidden="true">
-                    <div className="session-fill" style={{ width: `${pct}%` }} />
+                <article key={s.subject} className="subject-result-card sticker">
+                  <header className="src-head">
+                    <span className="src-emoji">{meta?.emoji ?? '📘'}</span>
+                    <div>
+                      <h3 className="src-name">{s.subjectName}</h3>
+                      <p className="src-plays">played {s.timesPlayed}× today</p>
+                    </div>
+                    <span className="src-latest" title="Latest result">{s.latestPercent}%</span>
+                  </header>
+
+                  <div className="src-bars">
+                    <div className="src-bar-row">
+                      <span className="src-bar-label">Latest</span>
+                      <div className="src-bar-track">
+                        <div className="src-bar-fill fill-blue" style={{ width: `${s.latestPercent}%` }} />
+                      </div>
+                      <span className="src-bar-val">{s.latestPercent}%</span>
+                    </div>
+                    <div className="src-bar-row">
+                      <span className="src-bar-label">Overall</span>
+                      <div className="src-bar-track">
+                        <div className="src-bar-fill fill-mint" style={{ width: `${s.averagePercent}%` }} />
+                      </div>
+                      <span className="src-bar-val">{s.averagePercent}%</span>
+                    </div>
                   </div>
-                </li>
+                </article>
               )
             })}
-          </ul>
-        </div>
+          </div>
+        )}
       </section>
 
-      {/* ---- keep-going note ---- */}
+      {/* ---- navigation back ---- */}
       <div className="keep-going sticker">
-        <Flower size={44} color="#ff7fa8" />
+        <Flower size={44} color="#F29BB8" />
         <div>
           <h3>Keep the wheels turning, {mockUser.name}!</h3>
-          <p>You're on a {mockUser.streak}-day streak — one more ride today and the bus gets a shiny new flag.</p>
+          <p>Replay a subject to add another trip to today's log — previous records are kept.</p>
+          <Link to="/dashboard" className="btn btn-violet">🚌 Back to subject selection</Link>
         </div>
       </div>
     </div>

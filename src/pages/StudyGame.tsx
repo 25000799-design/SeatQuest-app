@@ -13,8 +13,10 @@
    leaves, a replacement joins the queue, next question loads. */
 import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { subjects } from '../data/mockData'
 import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
+import { recordGame } from '../game/gameStats'
 import { MockQuestionProvider } from '../game/providers'
 import QuizCard from '../components/game/QuizCard'
 import BusInterior from '../components/game/BusInterior'
@@ -40,6 +42,27 @@ export default function StudyGame() {
 
   const quiz = useQuizEngine(ACTIVE_PROVIDER, subject, difficulty)
   const puzzle = usePuzzleGame()
+
+  const subjectInfo = subjects.find((s) => s.id === subject)
+  const recordedRef = useRef(false)
+
+  /* record the completed game ONCE when the 10th passenger boards */
+  useEffect(() => {
+    if (puzzle.departing && !recordedRef.current) {
+      recordedRef.current = true
+      const answered = quiz.stats.correctFirstTry + quiz.stats.correctLaterTry
+      recordGame({
+        subject,
+        subjectName: subjectInfo?.name ?? subject,
+        scorePercent: quiz.stats.questionsAnswered
+          ? Math.round((answered / quiz.stats.questionsAnswered) * 100)
+          : 0,
+        boarded: puzzle.boarded,
+        questionsAnswered: quiz.stats.questionsAnswered,
+        correctAnswers: answered,
+      })
+    }
+  }, [puzzle.departing])
 
   /* wire quiz results into the puzzle: correct → seat pick, wrong → rider leaves */
   useEffect(() => {
@@ -79,10 +102,8 @@ export default function StudyGame() {
         seats={Object.entries(puzzle.bus).filter(([, v]) => v).map(([, v]) => v as string)}
         guessStats={{ boarded: puzzle.boarded, leftBehind: 0 }}
         quizStats={quiz.stats}
-        onRestart={() => {
-          // fresh session: pick subject + difficulty again on the Dashboard
-          navigate('/dashboard')
-        }}
+        onPlayAgain={() => navigate('/dashboard')}
+        onShowProgress={() => navigate('/progress')}
       />
     )
   }
@@ -124,7 +145,6 @@ export default function StudyGame() {
               characters={characterMap}
               seatPickActive={puzzle.seatPickActive}
               selection={puzzle.selection}
-              validSeats={puzzle.seatPickActive ? (puzzle.request?.validSeats ?? null) : null}
               lastBoardedSeat={
                 puzzle.passengers.find((p) => p.phase === 'boarding')?.animatingSeat ?? null
               }

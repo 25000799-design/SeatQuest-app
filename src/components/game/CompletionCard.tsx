@@ -1,5 +1,9 @@
 /* CompletionCard — the celebration screen shown when all 10
-   characters have boarded. The only ending: the bus departs! */
+   characters have boarded. Offers two choices (Play Again →
+   dashboard, Show Progress → progress page); either triggers a
+   full-screen bus departure animation BEFORE navigating.
+   Duplicate clicks are ignored while the animation plays. */
+import { useState } from 'react'
 import { waitingCharacters } from '../../data/mockData'
 import BusIllustration from '../illustrations/BusIllustration'
 import { Character, Star, Sparkle, Flower } from '../illustrations/Doodles'
@@ -10,29 +14,64 @@ interface CompletionCardProps {
   seats: (string | null)[]
   guessStats: { boarded: number; leftBehind: number }
   quizStats: QuizStats
-  onRestart: () => void
+  onPlayAgain: () => void
+  onShowProgress: () => void
 }
+
+type Destination = 'dashboard' | 'progress' | null
 
 export default function CompletionCard({
   seats,
   guessStats,
   quizStats,
-  onRestart,
+  onPlayAgain,
+  onShowProgress,
 }: CompletionCardProps) {
+  const [departing, setDeparting] = useState<Destination>(null)
+
+  /** play the departure animation, then navigate once */
+  const depart = (dest: Exclude<Destination, null>) => {
+    if (departing) return // guard: ignore duplicate clicks / overlapping animations
+    setDeparting(dest)
+    // let the drive-off animation finish before navigating
+    setTimeout(() => {
+      if (dest === 'dashboard') onPlayAgain()
+      else onShowProgress()
+    }, 2600)
+  }
+
   return (
-    <div className="study container">
-      <div className="sticker completion-card text-center tilt-left">
+    <div className="study container completion-wrap">
+      {/* ---------- full-screen departure overlay ---------- */}
+      {departing && (
+        <div className="departure-overlay" role="presentation">
+          <div className={`departure-bus dir-${departing}`}>
+            <BusIllustration size={260} />
+            <div className="departure-riders">
+              {seats.map((id, i) => {
+                const c = waitingCharacters.find((w) => w.id === id)
+                return c ? <Character key={i} size={34} color={c.color} mood="excited" /> : null
+              })}
+            </div>
+          </div>
+          <p className="departure-text">
+            {departing === 'dashboard' ? 'Off to pick the next trip… 🚌💨' : 'Heading to the report card… 🚌💨'}
+          </p>
+        </div>
+      )}
+
+      <div className={`sticker completion-card text-center tilt-left ${departing ? 'fading' : ''}`}>
         <Star size={40} className="completion-star" />
-        <Sparkle size={26} color="#4cc5e0" className="completion-sparkle" />
-        <Flower size={44} color="#ff7fa8" className="completion-flower" />
+        <Sparkle size={26} color="#8DB9F5" className="completion-sparkle" />
+        <Flower size={44} color="#F29BB8" className="completion-flower" />
 
         <h1 className="completion-title">All aboard! 🚌💨</h1>
         <p className="completion-sub">
-          The bus is ready to depart! All {seats.length} characters answered their way
-          onto the SeatQuest bus. Enjoy the ride!
+          The bus is ready to depart! All {seats.length} characters found their seats.
+          Where to next?
         </p>
 
-        <div className="completion-bus completion-bus-departing">
+        <div className="completion-bus">
           <BusIllustration size={280} />
           <div className="completion-riders">
             {seats.map((characterId, i) => {
@@ -72,11 +111,28 @@ export default function CompletionCard({
         </p>
 
         <div className="completion-actions">
-          <button type="button" className="btn btn-coral btn-lg" onClick={onRestart}>
-            🚌 Play again
+          <button
+            type="button"
+            className="btn btn-violet btn-lg"
+            onClick={() => depart('dashboard')}
+            disabled={departing !== null}
+          >
+            🔄 Play again
+          </button>
+          <button
+            type="button"
+            className="btn btn-yellow btn-lg"
+            onClick={() => depart('progress')}
+            disabled={departing !== null}
+          >
+            📊 Show progress
           </button>
         </div>
-        <p className="completion-note">Pick a new subject and difficulty for your next trip.</p>
+        <p className="completion-note">
+          {departing
+            ? 'The bus is departing…'
+            : 'Play again picks a fresh subject · Show progress reviews your day.'}
+        </p>
       </div>
     </div>
   )

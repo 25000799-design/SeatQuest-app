@@ -150,3 +150,105 @@
 
   .keep-going { flex-direction: column; text-align: center; margin-top: 4rem; }
 }
+
+/* ============================================================
+   Daily subject results — real tracked data
+   ============================================================ */
+.progress-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 1.6rem 0 1rem;
+}
+
+.subject-results { margin-bottom: 1.6rem; }
+
+.subject-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1.2rem;
+}
+
+.subject-result-card {
+  padding: 1rem 1.2rem 1.2rem;
+}
+
+.src-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding-bottom: 0.7rem;
+  border-bottom: 2px dashed var(--lavender-soft);
+}
+
+.src-emoji { font-size: 1.7rem; }
+
+.src-name { font-size: 1.15rem; }
+
+.src-plays {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+
+.src-latest {
+  margin-left: auto;
+  font-weight: 900;
+  font-size: 1.15rem;
+  color: var(--violet-deep);
+  background: var(--lavender-soft);
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.8rem;
+}
+
+.src-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.8rem;
+}
+
+.src-bar-row {
+  display: grid;
+  grid-template-columns: 60px 1fr 48px;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.src-bar-label {
+  font-size: 0.75rem;
+  font-weight: 900;
+  color: var(--ink-soft);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.src-bar-track {
+  height: 14px;
+  background: var(--cream);
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}
+
+.src-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  transition: width 0.7s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.fill-blue { background: linear-gradient(90deg, var(--powder), var(--lavender)); }
+.fill-mint { background: linear-gradient(90deg, var(--mint), var(--gold)); }
+
+.src-bar-val {
+  font-size: 0.8rem;
+  font-weight: 900;
+  color: var(--ink);
+  text-align: right;
+}
+
+/* empty state */
+.empty-state { padding: 2rem 1.6rem; }
+.empty-emoji { font-size: 3rem; }
+.empty-title { font-weight: 900; font-size: 1.15rem; margin-top: 0.4rem; }
+.empty-sub { color: var(--ink-soft); font-weight: 700; margin: 0.4rem 0 1rem; }
