@@ -10,7 +10,7 @@
    It communicates quiz outcomes to the outside world through
    the onResolved callback (used to award boarding opportunities).
    ============================================================ */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import type { Question, QuestionProvider } from './types'
 
 const MAX_ATTEMPTS = 3
@@ -64,11 +64,8 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
     }
   }, [provider, subject, difficulty])
 
-  /* first question on mount */
-  useEffect(() => {
-    loadNextQuestion()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  /* the first question loads when the page calls the first rider
+     (StudyGame's "Call the next rider" button), not on mount */
 
   /* attempt an answer — guarded against double clicks and
      answering a resolved question */

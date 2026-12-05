@@ -54,8 +54,9 @@ export default function StudyGame() {
     quiz.setOnResolved(bus.quizResolved)
   })
 
-  /* ---------- win / lose screens ---------- */
-  if (bus.gameOver) {
+  /* ---------- win / lose screens (but let the boarding result
+     + explanation show first if a rider was just resolved) ---------- */
+  if (bus.gameOver && !bus.state.feedback) {
     return (
       <CompletionCard
         won={bus.completed}
@@ -71,8 +72,9 @@ export default function StudyGame() {
     )
   }
 
-  /* ---------- loading state (between riders) ---------- */
-  if (quiz.phase === 'loading' && !bus.state.request) {
+  /* ---------- loading state (only while fetching a rider's question;
+     before any rider is called, the call-rider banner shows instead) ---------- */
+  if (quiz.phase === 'loading' && bus.state.request) {
     return (
       <div className="study container">
         <header className="study-header">
@@ -138,14 +140,21 @@ export default function StudyGame() {
           {!request && !bus.state.feedback && (
             <section className="sticker ticket-ready-card">
               <p>👋 <strong>A rider is waiting to board!</strong> Call them up to hear their seat request.</p>
-              <button type="button" className="btn btn-yellow" onClick={bus.callNextRider}>
+              <button
+                type="button"
+                className="btn btn-yellow"
+                onClick={() => {
+                  bus.callNextRider()
+                  quiz.loadNextQuestion()
+                }}
+              >
                 Call the next rider →
               </button>
             </section>
           )}
 
-          {/* the rider's question */}
-          {request && quiz.question && (
+          {/* the rider's question (hidden while the next one loads) */}
+          {request && quiz.question && quiz.phase !== 'loading' && (
             <QuizCard
               question={quiz.question}
               phase={quiz.phase}
