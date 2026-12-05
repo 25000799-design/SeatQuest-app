@@ -93,46 +93,84 @@ export default function StudyGame() {
 
   return (
     <div className="study container puzzle-screen">
-      {/* ---------- header: journey progress (notebook strip) ---------- */}
-      <header className="study-header puzzle-header">
-        <div className="journey-tag">
-          <span className="journey-pencil" aria-hidden="true">✏️</span>
-          <span className="journey-text">SeatQuest · Boarding Challenge</span>
-        </div>
-        <div className="boarding-progress" aria-label={`Boarding progress ${puzzle.boarded} of 10`}>
-          <div
-            className="boarding-progress-fill"
-            style={{ width: `${(puzzle.boarded / 10) * 100}%` }}
-          />
-          <span className="boarding-progress-label">🚌 {puzzle.boarded}/10 boarded</span>
+      {/* ---------- top-center: dot journey tracker ---------- */}
+      <header className="puzzle-header">
+        <div className="journey-tracker" aria-label={`Boarding progress ${puzzle.boarded} of 10`}>
+          {Array.from({ length: 10 }).map((_, i) => (
+            <span
+              key={i}
+              className={`journey-dot ${i < puzzle.boarded ? 'done' : ''} ${i === puzzle.boarded ? 'next' : ''}`}
+            />
+          ))}
+          <span className="journey-count">{puzzle.boarded}/10</span>
         </div>
       </header>
 
-      {/* ---------- hero: the bus interior inside a bus shell ---------- */}
-      <div className="bus-hero">
-        <BusInterior
-        bus={puzzle.bus}
-        characters={characterMap}
-        seatPickActive={puzzle.seatPickActive}
-        selection={puzzle.selection}
-        validSeats={puzzle.seatPickActive ? (puzzle.request?.validSeats ?? null) : null}
-        lastBoardedSeat={
-          puzzle.passengers.find((p) => p.phase === 'boarding')?.animatingSeat ?? null
-        }
-        onSelectSeat={puzzle.selectSeat}
-        />
+      {/* ---------- middle: bus (left, hero) + bus stop (right) ---------- */}
+      <div className="puzzle-stage">
+        <div className="bus-stage">
+          {/* speech bubble above the bus, like the reference */}
+          <div className="speech-bubble">
+            {puzzle.seatPickActive
+              ? puzzle.request?.text
+              : 'Answer my question to help me board!'}
+            <span className="speech-tail" aria-hidden="true" />
+          </div>
+
+          <div className="bus-hero">
+            <BusInterior
+              bus={puzzle.bus}
+              characters={characterMap}
+              seatPickActive={puzzle.seatPickActive}
+              selection={puzzle.selection}
+              validSeats={puzzle.seatPickActive ? (puzzle.request?.validSeats ?? null) : null}
+              lastBoardedSeat={
+                puzzle.passengers.find((p) => p.phase === 'boarding')?.animatingSeat ?? null
+              }
+              onSelectSeat={puzzle.selectSeat}
+            />
+          </div>
+        </div>
+
+        {/* bus stop on the right with a sign pole */}
+        <div className="bus-stop-side">
+          <div className="stop-sign" aria-hidden="true">
+            <span className="stop-sign-icon">🚏</span>
+            <span className="stop-sign-text">BUS<br />STOP</span>
+          </div>
+          <div className="queue-mini">
+            {puzzle.waiting.slice(0, 5).map((p, i) => (
+              <div key={p.id} className="queue-char" style={{ zIndex: 5 - i }}>
+                <Character size={40} color={p.color} mood="happy" />
+                <span className="waiting-name">{p.name}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
-      {/* ---------- bottom row: request card (left) + queue (right) ---------- */}
+      {/* ---------- bottom-left: dialogue card + notebook ---------- */}
       <div className="puzzle-bottom">
-        {/* request / quiz panel — styled like a dialogue card */}
         <div className="puzzle-left">
-          {/* seat-pick phase: the rider's request card */}
+          {/* seat-pick: dialogue card with checkbox rows (reference style) */}
           {puzzle.seatPickActive && puzzle.request && (
-            <section className="sticker request-card tilt-left">
-              <h3 className="request-name">{puzzle.current?.name} <span className="request-flag">asks</span></h3>
-              <p className="request-text">“{puzzle.request.text}”</p>
-              <p className="request-hint">💡 Hint: {puzzle.request.hint}</p>
+            <section className="request-card">
+              <h3 className="request-name">
+                {puzzle.current?.name}
+                <span className="request-tag">{puzzle.current?.isOriginal ? 'student' : 'new'}</span>
+              </h3>
+              <ul className="request-list">
+                <li className="request-item checked">
+                  <span className="request-checkbox" aria-hidden="true">{puzzle.selection ? '☑' : '☐'}</span>
+                  {puzzle.selection
+                    ? `Seat ${puzzle.selection} selected`
+                    : puzzle.request.text}
+                </li>
+                <li className="request-item muted">
+                  <span className="request-checkbox" aria-hidden="true">☐</span>
+                  {puzzle.request.hint}
+                </li>
+              </ul>
               {puzzle.seatFeedback && (
                 <div className={`quiz-feedback ${puzzle.seatFeedback.correct ? 'good' : 'oops'}`}>
                   <p>{puzzle.seatFeedback.message}</p>
@@ -173,18 +211,15 @@ export default function StudyGame() {
           )}
         </div>
 
-        {/* bus stop queue (right) */}
-        <section className="bus-stop-queue">
-          <p className="bus-stop-label">Waiting at the stop ({puzzle.waiting.length})</p>
-          <div className="queue-row">
-            {puzzle.waiting.slice(0, 6).map((p) => (
-              <div key={p.id} className="queue-char">
-                <Character size={46} color={p.color} mood="happy" />
-                <span className="waiting-name">{p.name}</span>
-              </div>
-            ))}
-          </div>
-        </section>
+        {/* bottom-right: notebook-style scoreboard */}
+        <aside className="notebook-card">
+          <div className="notebook-spiral" aria-hidden="true" />
+          <p className="notebook-title">Trip notes</p>
+          <p className="notebook-line"><span>🚌 Boarded</span><strong>{puzzle.boarded}/10</strong></p>
+          <p className="notebook-line"><span>🚏 Queue</span><strong>{puzzle.waiting.length}</strong></p>
+          <p className="notebook-line"><span>✅ Correct</span><strong>{quiz.stats.correctFirstTry + quiz.stats.correctLaterTry}</strong></p>
+          <p className="notebook-line"><span>✏️ Attempts</span><strong>{quiz.stats.wrongAttempts}</strong></p>
+        </aside>
       </div>
     </div>
   )
