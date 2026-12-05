@@ -7,9 +7,11 @@
    interface — swap the line and everything else keeps working.
    The OpenAI-backed questionService remains untouched for later.
 
-   Flow: answer question → correct = boarding opportunity →
-   guess the character's preference → correct = seat filled →
-   repeat until all 5 seats are occupied. 🚌 */
+   Flow: each waiting rider asks for their preferred seat and one
+   question → 3 attempts with hints after every wrong answer →
+   correct = rider boards their preferred seat; all 3 wrong =
+   rider left behind (bus can't take off) → repeat for every
+   rider. All board = the bus takes off! 🚌 */
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { subjects } from '../data/mockData'
@@ -17,7 +19,7 @@ import { useQuizEngine } from '../game/useQuizEngine'
 import { useBusGame } from '../game/useBusGame'
 import { MockQuestionProvider } from '../game/providers'
 import QuizCard from '../components/game/QuizCard'
-import PreferenceCard from '../components/game/PreferenceCard'
+import RequestCard from '../components/game/RequestCard'
 import BusScene from '../components/game/BusScene'
 import CompletionCard from '../components/game/CompletionCard'
 import { Flower } from '../components/illustrations/Doodles'
@@ -47,16 +49,18 @@ export default function StudyGame() {
   const quiz = useQuizEngine(ACTIVE_PROVIDER, subject, difficulty)
   const bus = useBusGame(subject, difficulty)
 
-  // when a question resolves, tell the bus game (awards the opportunity)
+  // when a question resolves, tell the bus game (boards or leaves behind the rider)
   useEffect(() => {
     quiz.setOnResolved(bus.quizResolved)
   })
 
-  /* ---------- completion screen ---------- */
-  if (bus.completed) {
+  /* ---------- win / lose screens ---------- */
+  if (bus.gameOver) {
     return (
       <CompletionCard
+        won={bus.completed}
         seats={bus.state.seats}
+        leftBehind={bus.state.leftBehind}
         guessStats={bus.state.guessStats}
         quizStats={quiz.stats}
         onRestart={() => {
@@ -67,8 +71,8 @@ export default function StudyGame() {
     )
   }
 
-  /* ---------- loading state ---------- */
-  if (quiz.phase === 'loading') {
+  /* ---------- loading state (between riders) ---------- */
+  if (quiz.phase === 'loading' && !bus.state.request) {
     return (
       <div className="study container">
         <header className="study-header">
@@ -110,6 +114,8 @@ export default function StudyGame() {
   }
 
   /* ---------- the game screen ---------- */
+  const request = bus.state.request
+
   return (
     <div className="study container">
       <header className="study-header">
@@ -121,34 +127,25 @@ export default function StudyGame() {
       </header>
 
       <div className="study-grid">
-        {/* ---- left column: quiz + boarding pass ---- */}
+        {/* ---- left column: boarding result + quiz ---- */}
         <div className="game-left">
-          {/* the active preference guess OR its pending feedback */}
-          {(bus.state.active || bus.state.feedbackPending) && bus.state.feedback && (
-            <PreferenceCard
-              active={bus.state.active ?? {
-                characterId: bus.state.feedback.characterId,
-                choices: [bus.state.feedback.chosen, bus.state.feedback.correctPreference] as [string, string],
-              }}
-              feedback={bus.state.feedback}
-              feedbackPending={bus.state.feedbackPending}
-              onGuess={bus.guess}
-              onDismiss={bus.dismiss}
-            />
+          {/* boarding result waiting to be dismissed */}
+          {bus.state.feedback && (
+            <RequestCard feedback={bus.state.feedback} onDismiss={bus.dismiss} />
           )}
 
-          {/* "boarding opportunity earned" banner when the guess is not yet started */}
-          {bus.state.opportunity === 'active' && !bus.state.active && !bus.state.feedbackPending && (
+          {/* "next rider steps up" banner */}
+          {!request && !bus.state.feedback && (
             <section className="sticker ticket-ready-card">
-              <p>🎟️ <strong>Boarding opportunity earned!</strong></p>
-              <button type="button" className="btn btn-yellow" onClick={bus.beginBoarding}>
-                Present the next rider →
+              <p>👋 <strong>A rider is waiting to board!</strong> Call them up to hear their seat request.</p>
+              <button type="button" className="btn btn-yellow" onClick={bus.callNextRider}>
+                Call the next rider →
               </button>
             </section>
           )}
 
-          {/* the quiz itself */}
-          {quiz.question && (
+          {/* the rider's question */}
+          {request && quiz.question && (
             <QuizCard
               question={quiz.question}
               phase={quiz.phase}
@@ -159,9 +156,10 @@ export default function StudyGame() {
               wasCorrect={quiz.wasCorrect}
               showExplanation={quiz.showExplanation}
               hintsUsed={quiz.hintsUsed}
+              riderName={riderNameOf(request.characterId)}
+              riderSeat={request.preferredSeat}
               onAnswer={quiz.answer}
               onAcknowledge={quiz.acknowledge}
-              onRevealExplanation={quiz.revealExplanation}
               onNextQuestion={quiz.loadNextQuestion}
             />
           )}
@@ -171,9 +169,29 @@ export default function StudyGame() {
         <BusScene
           seats={bus.state.seats}
           waiting={bus.state.waiting}
-          hasOpportunity={bus.state.opportunity === 'active'}
+          leftBehind={bus.state.leftBehind}
+          preferences={bus.state.preferences}
+          hasRider={request !== null}
         />
       </div>
     </div>
   )
+}
+
+/* resolve a character id to its display name */
+function riderNameOf(characterId: string): string {
+  return CHARACTER_NAMES[characterId] ?? characterId
+}
+
+const CHARACTER_NAMES: Record<string, string> = {
+  mai: 'Pixie',
+  leo: 'Bumble',
+  zara: 'Twinkle',
+  sam: 'Waffles',
+  adli: 'Doodle',
+  nina: 'Marshmallow',
+  omar: 'Pip',
+  priya: 'Giggles',
+  qistina: 'Snowdrop',
+  ravi: 'Sunny',
 }

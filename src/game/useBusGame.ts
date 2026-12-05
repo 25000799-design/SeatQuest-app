@@ -7,8 +7,8 @@
    A new session (new sessionId) rolls new preferences.
 
    The quiz engine talks to the bus game through the callback
-   it registers: correct answer → awardOpportunity → the page
-   then offers the boarding guess.
+   it registers: correct answer → the rider boards their
+   preferred seat; all 3 attempts wrong → rider left behind.
    ============================================================ */
 import { useCallback, useRef, useState } from 'react'
 import type { BusGameState } from './types'
@@ -16,11 +16,11 @@ import { MOCK_PREFERENCES } from './providers'
 import { waitingCharacters } from '../data/mockData'
 import {
   createSession,
-  buildBoardingChoice,
-  resolveGuess,
+  beginRequest,
+  resolveRequest,
   dismissFeedback,
-  awardOpportunity,
   isComplete,
+  isGameOver,
 } from './busLogic'
 
 const STORAGE_KEY = 'seatquest-bus-session'
@@ -32,7 +32,7 @@ interface StoredSession {
   difficulty: string
 }
 
-/** roll a fresh random preference for every character */
+/** roll a fresh random seat preference for every character */
 function rollPreferences(): Record<string, string> {
   const shuffled = [...MOCK_PREFERENCES].sort(() => Math.random() - 0.5)
   const assignment: Record<string, string> = {}
@@ -85,23 +85,19 @@ export function useBusGame(subject: string, difficulty: string) {
   stateRef.current = state
 
   /* ---------- actions (all delegate to the pure functions) ---------- */
-  const update = (next: BusGameState) => setState(next)
 
-  const beginBoarding = useCallback(() => {
-    setState(buildBoardingChoice(stateRef.current))
-  }, [])
-
-  const guess = useCallback((chosen: string) => {
-    setState(resolveGuess(stateRef.current, chosen))
-  }, [])
-
-  const dismiss = useCallback(() => {
-    setState(dismissFeedback(stateRef.current))
+  /** the next waiting rider steps forward with their seat request */
+  const callNextRider = useCallback(() => {
+    setState(beginRequest(stateRef.current))
   }, [])
 
   /** called by the quiz engine when a question is resolved */
   const quizResolved = useCallback((quizCorrect: boolean) => {
-    if (quizCorrect) setState(awardOpportunity(stateRef.current))
+    setState(resolveRequest(stateRef.current, quizCorrect))
+  }, [])
+
+  const dismiss = useCallback(() => {
+    setState(dismissFeedback(stateRef.current))
   }, [])
 
   const restart = useCallback(() => {
@@ -124,11 +120,10 @@ export function useBusGame(subject: string, difficulty: string) {
     seatsFilled: state.seats.filter((s) => s !== null).length,
     waitingCount: state.waiting.length,
     completed: isComplete(state),
-    beginBoarding,
-    guess,
-    dismiss,
+    gameOver: isGameOver(state),
+    callNextRider,
     quizResolved,
+    dismiss,
     restart,
-    update,
   }
 }

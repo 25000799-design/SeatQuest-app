@@ -35,31 +35,34 @@ export interface QuestionProvider {
 }
 
 /* ---------- bus game state (persisted per session) ---------- */
-export interface BoardingChoice {
+
+/* what the current rider asks for when it is their turn */
+export interface SeatRequest {
   characterId: string
-  choices: [string, string] // [correct, incorrect] in shuffled order
+  preferredSeat: string   // e.g. 'window seat'
 }
 
 export interface GuessFeedback {
   characterId: string
   characterName: string
-  chosen: string
-  correctPreference: string
-  wasCorrect: boolean
+  preferredSeat: string
+  boarded: boolean        // true = boarded; false = left behind
 }
 
 export interface BusGameState {
   sessionId: number
   subject: string
   difficulty: string
-  preferences: Record<string, string>   // characterId → preference
+  preferences: Record<string, string>   // characterId → preferred seat
+  request: SeatRequest | null           // the rider currently asking (their question is active)
   seats: (string | null)[]              // seat index → characterId (null = empty)
   waiting: string[]                     // characterIds still outside
-  opportunity: 'none' | 'active'        // earned-but-unused boarding opportunity
-  active: BoardingChoice | null         // the guess currently on screen
-  feedback: GuessFeedback | null        // result of the last guess
-  feedbackPending: boolean              // feedback is waiting to be dismissed
-  guessStats: { successful: number; unsuccessful: number }
+  leftBehind: string[]                  // characterIds that failed their question
+  feedback: GuessFeedback | null        // boarding result waiting to be dismissed
+  guessStats: { boarded: number; leftBehind: number }
 }
 
-export const BUS_CAPACITY = 5
+export const BUS_CAPACITY = 10
+
+/** questions per game (one per rider) */
+export const QUESTIONS_PER_GAME = 10

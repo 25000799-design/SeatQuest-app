@@ -11,18 +11,18 @@
 import { mockQuestions } from './mockQuestions'
 import type { Question, QuestionProvider } from './types'
 
-/* the pool of possible preferences (mock data for this phase) */
+/* the pool of possible seat preferences (mock data for this phase) */
 export const MOCK_PREFERENCES = [
-  'coffee ☕',
-  'tea 🍵',
-  'funny people 😄',
-  'spicy food 🌶️',
-  'chocolate 🍫',
-  'rainy days 🌧️',
-  'video games 🎮',
-  'durian 🍈',
-  'cats 🐱',
-  'nasi lemak 🍚',
+  'window seat 🪟',
+  'front seat 🎯',
+  'back seat 🛋️',
+  'seat near the door 🚪',
+  'middle seat ⭐',
+  'seat next to the driver 🚌',
+  'top deck seat 🌤️',
+  'seat by the air-cond ❄️',
+  'corner seat 🌿',
+  'seat near the luggage rack 🧳',
 ] as const
 
 export class MockQuestionProvider implements QuestionProvider {

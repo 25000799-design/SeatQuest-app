@@ -56,6 +56,26 @@
 
 .quiz-resolved-note p { color: var(--ink); font-weight: 800; max-width: none; }
 
+/* rider request banner at the top of the quiz card */
+.quiz-rider-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  background: var(--pink-soft);
+  border: 2.5px dashed var(--ink);
+  border-radius: var(--radius-md);
+  padding: 0.7rem 1rem;
+  margin-bottom: 0.9rem;
+}
+
+.quiz-rider-row svg { flex-shrink: 0; }
+
+.quiz-rider-text {
+  color: var(--ink);
+  font-weight: 700;
+  max-width: none;
+}
+
 /* ---------- PreferenceCard (boarding pass) ---------- */
 .preference-card {
   background: var(--yellow-soft);
@@ -102,7 +122,7 @@
 }
 
 .seat-blob {
-  width: 72px;
+  width: 62px;
   display: flex;
   flex-direction: column;
   align-items: center;

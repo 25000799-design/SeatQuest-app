@@ -3,17 +3,21 @@
    Pure functions take a state and return a new state, which
    makes the rules easy to test and reason about.
 
-   Invariants enforced here:
-   - a seat holds at most one character
-   - a character occupies at most one seat
-   - a boarding opportunity is consumed exactly once
-   - completion requires ALL seats filled
+   Game rules:
+   - each waiting rider asks for ONE preferred seat
+   - answer their question correctly (within 3 attempts,
+     with hints) → they board into their preferred seat
+   - fail all 3 attempts → they are left behind
+   - the bus takes off only when every rider boarded
    ============================================================ */
 import { BUS_CAPACITY } from './types'
-import type { BusGameState } from './types'
+import type { BusGameState, SeatRequest, GuessFeedback } from './types'
 
 /* all characters of the prototype (ids match mockData.waitingCharacters) */
-export const CHARACTER_IDS = ['mai', 'leo', 'zara', 'sam', 'adli']
+export const CHARACTER_IDS = [
+  'mai', 'leo', 'zara', 'sam', 'adli',
+  'nina', 'omar', 'priya', 'qistina', 'ravi',
+]
 
 /* ---------- create a fresh session state ---------- */
 export function createSession(
@@ -27,62 +31,39 @@ export function createSession(
     subject,
     difficulty,
     preferences,
+    request: null,
     seats: Array(BUS_CAPACITY).fill(null),
     waiting: [...CHARACTER_IDS],
-    opportunity: 'none',
-    active: null,
+    leftBehind: [],
     feedback: null,
-    feedbackPending: false,
-    guessStats: { successful: 0, unsuccessful: 0 },
+    guessStats: { boarded: 0, leftBehind: 0 },
   }
 }
 
-/* ---------- build the two-option preference guess ---------- */
-export function buildBoardingChoice(
-  state: BusGameState,
-  rng: () => number = Math.random,
-): BusGameState {
-  if (state.opportunity !== 'active') return state // guard: no free guesses
-  if (state.active !== null) return state // guard: guess already in progress
-  if (state.waiting.length === 0) return state // guard: everyone boarded
+/* ---------- a rider steps forward and asks for their seat ---------- */
+export function beginRequest(state: BusGameState): BusGameState {
+  if (state.request !== null || state.feedback !== null) return state // guard
+  if (state.waiting.length === 0) return state // guard: everyone served
 
-  // pick the next waiting character (front of the queue)
   const characterId = state.waiting[0]
-  const correct = state.preferences[characterId]
-  // build an incorrect option different from the correct one
-  const allPreferences = Object.values(state.preferences)
-  let incorrect = allPreferences[Math.floor(rng() * allPreferences.length)]
-  let guard = 0
-  while (incorrect === correct && guard < 20) {
-    incorrect = allPreferences[Math.floor(rng() * allPreferences.length)]
-    guard++
+  const request: SeatRequest = {
+    characterId,
+    preferredSeat: state.preferences[characterId],
   }
-
-  // shuffle the two options
-  const choices: [string, string] =
-    rng() < 0.5 ? [correct, incorrect] : [incorrect, correct]
-
-  return {
-    ...state,
-    active: { characterId, choices },
-    feedback: null,
-  }
+  return { ...state, request }
 }
 
-/* ---------- resolve a preference guess ---------- */
-export function resolveGuess(
-  state: BusGameState,
-  chosen: string,
-): BusGameState {
-  if (state.opportunity !== 'active' || state.active === null) return state // guard
-  if (state.feedbackPending) return state // guard: cannot guess again immediately
+/* ---------- resolve the rider's question outcome ---------- */
+/* quizCorrect = answered correctly within the 3 attempts */
+export function resolveRequest(state: BusGameState, quizCorrect: boolean): BusGameState {
+  if (state.request === null) return state // guard
 
-  const { characterId } = state.active
-  const correctPreference = state.preferences[characterId]
-  const wasCorrect = chosen === correctPreference
+  const { characterId, preferredSeat } = state.request
+  const characterName = characterId // display name resolved in the UI layer
+  let feedback: GuessFeedback
 
-  if (wasCorrect) {
-    // seat the character in the FIRST empty seat
+  if (quizCorrect) {
+    // seat the character in the FIRST empty seat (their preferred spot)
     const seatIndex = state.seats.indexOf(null)
     if (seatIndex === -1) return state // guard: bus full (should not happen)
 
@@ -90,54 +71,45 @@ export function resolveGuess(
     seats[seatIndex] = characterId
     const waiting = state.waiting.filter((id) => id !== characterId)
 
+    feedback = { characterId, characterName, preferredSeat, boarded: true }
+
     return {
       ...state,
       seats,
       waiting,
-      opportunity: 'none', // consumed
-      active: null,
-      feedback: {
-        characterId,
-        characterName: characterId,
-        chosen,
-        correctPreference,
-        wasCorrect: true,
-      },
-      feedbackPending: true,
-      guessStats: { ...state.guessStats, successful: state.guessStats.successful + 1 },
+      request: null,
+      feedback,
+      guessStats: { ...state.guessStats, boarded: state.guessStats.boarded + 1 },
     }
   }
 
-  // wrong guess: character stays waiting, opportunity consumed
+  // failed all 3 attempts: rider stays at the stop, bus loses its chance
+  const waiting = state.waiting.filter((id) => id !== characterId)
+  const leftBehind = [...state.leftBehind, characterId]
+
+  feedback = { characterId, characterName, preferredSeat, boarded: false }
+
   return {
     ...state,
-    opportunity: 'none', // consumed
-    active: null,
-    feedback: {
-      characterId,
-      characterName: characterId,
-      chosen,
-      correctPreference,
-      wasCorrect: false,
-    },
-    feedbackPending: true,
-    guessStats: { ...state.guessStats, unsuccessful: state.guessStats.unsuccessful + 1 },
+    waiting,
+    leftBehind,
+    request: null,
+    feedback,
+    guessStats: { ...state.guessStats, leftBehind: state.guessStats.leftBehind + 1 },
   }
 }
 
-/* ---------- dismiss the guess feedback ---------- */
+/* ---------- dismiss the boarding result ---------- */
 export function dismissFeedback(state: BusGameState): BusGameState {
-  return { ...state, feedbackPending: false }
+  return { ...state, feedback: null }
 }
 
-/* ---------- award a boarding opportunity (quiz was answered correctly) ---------- */
-export function awardOpportunity(state: BusGameState): BusGameState {
-  // guard: only when no opportunity is pending and not mid-guess
-  if (state.opportunity !== 'none' || state.active !== null) return state
-  return { ...state, opportunity: 'active' }
-}
-
-/* ---------- is the session complete? ---------- */
+/* ---------- is the game won? every rider boarded ---------- */
 export function isComplete(state: BusGameState): boolean {
-  return state.seats.every((seat) => seat !== null)
+  return state.waiting.length === 0 && state.leftBehind.length === 0
+}
+
+/* ---------- has the game ended (win OR lose)? ---------- */
+export function isGameOver(state: BusGameState): boolean {
+  return state.waiting.length === 0
 }

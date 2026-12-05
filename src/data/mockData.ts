@@ -115,11 +115,16 @@ export const sampleSessions: Session[] = [
 
 /* --- The friendly character riders waiting for the bus --- */
 export const waitingCharacters = [
-  { id: 'mai', name: 'Mai', color: '#ff7fa8', emoji: '😊' },
-  { id: 'leo', name: 'Leo', color: '#4cc5e0', emoji: '😄' },
-  { id: 'zara', name: 'Zara', color: '#ffcf5c', emoji: '🤓' },
-  { id: 'sam', name: 'Sam', color: '#6cbf6a', emoji: '😎' },
-  { id: 'adli', name: 'Adli', color: '#ff6f61', emoji: '🧐' },
+  { id: 'mai', name: 'Pixie', color: '#ff7fa8', emoji: '😊' },
+  { id: 'leo', name: 'Bumble', color: '#4cc5e0', emoji: '😄' },
+  { id: 'zara', name: 'Twinkle', color: '#ffcf5c', emoji: '🤓' },
+  { id: 'sam', name: 'Waffles', color: '#6cbf6a', emoji: '😎' },
+  { id: 'adli', name: 'Doodle', color: '#ff6f61', emoji: '🧐' },
+  { id: 'nina', name: 'Marshmallow', color: '#b28dff', emoji: '😃' },
+  { id: 'omar', name: 'Pip', color: '#5cc9a7', emoji: '😀' },
+  { id: 'priya', name: 'Giggles', color: '#ffa94d', emoji: '🤩' },
+  { id: 'qistina', name: 'Snowdrop', color: '#74c0fc', emoji: '😌' },
+  { id: 'ravi', name: 'Sunny', color: '#f78fb3', emoji: '😇' },
 ]
 
 /* --- Fake logged-in user for the welcome message --- */

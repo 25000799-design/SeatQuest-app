@@ -1,6 +1,6 @@
-/* QuizCard — displays one question, tracks attempts + hints,
-   and renders feedback. Pure presentation: all rules live in
-   the useQuizEngine hook. */
+/* QuizCard — displays the current rider's question, tracks attempts
+   + hints, and renders feedback. Pure presentation: all rules live
+   in the useQuizEngine hook. */
 import type { Question } from '../../game/types'
 import { Character } from '../illustrations/Doodles'
 import './GameCards.css'
@@ -15,9 +15,10 @@ interface QuizCardProps {
   wasCorrect: boolean
   showExplanation: boolean
   hintsUsed: number
+  riderName: string | null
+  riderSeat: string | null
   onAnswer: (answer: string) => void
   onAcknowledge: () => void
-  onRevealExplanation: () => void
   onNextQuestion: () => void
 }
 
@@ -32,17 +33,31 @@ export default function QuizCard(props: QuizCardProps) {
     wasCorrect,
     showExplanation,
     hintsUsed,
+    riderName,
+    riderSeat,
     onAnswer,
     onAcknowledge,
-    onRevealExplanation,
     onNextQuestion,
   } = props
 
   const locked = phase !== 'unanswered'
   const resolved = phase === 'resolved'
+  const finalFail = phase === 'feedback' && !wasCorrect && attempts >= maxAttempts
+  const showExplanationNow = showExplanation || wasCorrect || finalFail
 
   return (
     <section className="sticker quiz-card">
+      {/* the rider asking this question */}
+      {riderName && riderSeat && (
+        <div className="quiz-rider-row">
+          <Character size={36} color="#ff7fa8" mood="happy" />
+          <p className="quiz-rider-text">
+            <strong>{riderName}</strong> wants the <strong>{riderSeat}</strong> — help them
+            answer correctly so they can board!
+          </p>
+        </div>
+      )}
+
       <div className="quiz-attempt-row">
         <span className="quiz-attempts">
           {phase === 'feedback' || resolved
@@ -86,11 +101,9 @@ export default function QuizCard(props: QuizCardProps) {
       {/* progressive hints — one per wrong attempt, never the answer */}
       {hintsUsed > 0 && phase !== 'resolved' && (
         <ul className="hints-list">
-          {question.hints.slice(0, phase === 'feedback' && !wasCorrect ? hintsUsed : hintsUsed).map(
-            (hint, i) => (
-              <li key={i}>💡 Hint {i + 1}: {hint}</li>
-            ),
-          )}
+          {question.hints.slice(0, hintsUsed).map((hint, i) => (
+            <li key={i}>💡 Hint {i + 1}: {hint}</li>
+          ))}
         </ul>
       )}
 
@@ -99,29 +112,20 @@ export default function QuizCard(props: QuizCardProps) {
         <div className={`quiz-feedback ${wasCorrect ? 'good' : 'oops'}`}>
           <p>
             {wasCorrect
-              ? '✅ Correct! You earned a boarding opportunity!'
-              : attempts >= maxAttempts
-                ? `❌ That was the last attempt. The correct answer was "${question.correctAnswer}".`
-                : `❌ Not quite — hint ${hintsUsed} may help. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} left.`}
+              ? `✅ Correct! ${riderName ?? 'The rider'} boards the bus and takes the ${riderSeat}.`
+              : finalFail
+                ? `❌ All ${maxAttempts} attempts used. The correct answer was "${question.correctAnswer}". ${riderName ?? 'The rider'} stays at the stop.`
+                : `❌ Not quite — here's a hint before your next try. ${remainingAttempts} attempt${remainingAttempts === 1 ? '' : 's'} left.`}
           </p>
 
-          {!showExplanation && (
-            <button type="button" className="btn btn-cream btn-sm" onClick={onRevealExplanation}>
-              Explain the answer
-            </button>
-          )}
-
-          {showExplanation && (
+          {/* explanation: always shown once resolved (correct or final fail) */}
+          {(wasCorrect || finalFail) && (
             <p className="quiz-explanation">
               <strong>Why:</strong> {question.explanation}
             </p>
           )}
 
-          {wasCorrect ? (
-            <button type="button" className="btn btn-green btn-sm" onClick={onAcknowledge}>
-              Board a rider →
-            </button>
-          ) : attempts >= maxAttempts ? (
+          {wasCorrect || finalFail ? (
             <button type="button" className="btn btn-green btn-sm" onClick={onAcknowledge}>
               Continue →
             </button>
@@ -140,8 +144,8 @@ export default function QuizCard(props: QuizCardProps) {
             <Character size={44} color="#6cbf6a" mood="excited" />
             <p>
               {wasCorrect
-                ? 'Question solved — head to the bus stop to use your boarding opportunity!'
-                : 'Question closed. Answer the next one to earn a boarding opportunity.'}
+                ? 'Question solved — on to the next rider!'
+                : 'Question closed. The next rider is stepping up.'}
             </p>
           </div>
           <button type="button" className="btn btn-coral" onClick={onNextQuestion}>
