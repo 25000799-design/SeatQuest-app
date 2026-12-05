@@ -139,6 +139,22 @@ export default function StudyGame() {
             <span className="stop-sign-icon">🚏</span>
             <span className="stop-sign-text">BUS<br />STOP</span>
           </div>
+
+          {/* the rider currently requesting — steps forward at the stop */}
+          {puzzle.current && (
+            <div className="current-rider">
+              <div className="current-rider-char">
+                <Character
+                  size={64}
+                  color={puzzle.current.color}
+                  mood={puzzle.seatPickActive ? 'excited' : 'happy'}
+                />
+                <span className="current-rider-name">{puzzle.current.name}</span>
+              </div>
+              <span className="current-rider-label">answering now</span>
+            </div>
+          )}
+
           <div className="queue-wrap">
             <p className="queue-count">
               {puzzle.waiting.length} waiting
