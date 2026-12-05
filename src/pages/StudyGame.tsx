@@ -13,7 +13,7 @@
    question boards nobody — a new question is presented instead.
    Questions keep coming until all 10 boarded, then the bus
    departs. 🚌 */
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { subjects } from '../data/mockData'
 import { useQuizEngine } from '../game/useQuizEngine'
@@ -54,13 +54,28 @@ export default function StudyGame() {
     quiz.setOnResolved(bus.quizResolved)
   })
 
-  // the first rider steps up as soon as the game opens
+  // game flow driver:
+  // - if no rider is active but characters are waiting (game start / restart),
+  //   call the next rider up
   useEffect(() => {
-    if (!bus.state.request) {
+    if (!bus.state.request && bus.state.waiting.length > 0) {
       bus.callNextRider()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [bus.state.sessionId, bus.state.request])
+
+  // whenever a NEW rider becomes active, load a fresh question for them
+  const loadedForRider = useRef<string | null>(null)
+  const activeRiderKey = bus.state.request
+    ? `${bus.state.sessionId}-${bus.state.request.characterId}`
+    : null
+  useEffect(() => {
+    if (activeRiderKey && loadedForRider.current !== activeRiderKey) {
+      loadedForRider.current = activeRiderKey
+      quiz.loadNextQuestion()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeRiderKey])
 
   /* ---------- completion screen (only ending: everyone boarded) ---------- */
   if (bus.completed) {
