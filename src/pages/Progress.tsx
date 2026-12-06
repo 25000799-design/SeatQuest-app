@@ -51,9 +51,10 @@ export default function Progress() {
         {summary.perSubject.length === 0 ? (
           <div className="empty-state sticker text-center">
             <p className="empty-emoji">🚌</p>
-            <p className="empty-title">No trips completed yet today.</p>
+            <p className="empty-title">No trips recorded yet today.</p>
             <p className="empty-sub">
-              Finish a game (seat all 10 passengers) and your results will appear here automatically.
+              Every answered question counts — finish a game or even leave partway
+              through, and your progress will appear here automatically.
             </p>
             <Link to="/dashboard" className="btn btn-violet">🚌 Pick a subject to play</Link>
           </div>

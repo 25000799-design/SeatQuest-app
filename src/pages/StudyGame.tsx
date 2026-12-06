@@ -17,7 +17,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { subjects } from '../data/mockData'
 import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
-import { recordGame } from '../game/gameStats'
+import { recordPartialProgress, promotePartialToGame } from '../game/gameStats'
 import { GeminiQuestionProvider } from '../game/providers'
 import GameStage from '../components/game/GameStage'
 import JourneyBar from '../components/game/JourneyBar'
@@ -53,23 +53,34 @@ export default function StudyGame() {
   const subjectInfo = subjects.find((s) => s.id === subject)
   const recordedRef = useRef(false)
 
-  /* record the completed game ONCE when the 10th passenger boards */
+  /** snapshot of the session so far — shared by complete & partial recording */
+  function sessionRecord() {
+    const answered = quiz.stats.correctFirstTry + quiz.stats.correctLaterTry
+    return {
+      subject,
+      subjectName: subjectInfo?.name ?? subject,
+      scorePercent: quiz.stats.questionsAnswered
+        ? Math.round((answered / quiz.stats.questionsAnswered) * 100)
+        : 0,
+      boarded: puzzle.boarded,
+      questionsAnswered: quiz.stats.questionsAnswered,
+      correctAnswers: answered,
+    }
+  }
+
+  /* record progress after EVERY answered question: one live "partial"
+     record is upserted for the in-flight session, then promoted to a
+     normal completed record when the 10th passenger boards. This way
+     progress survives refreshes and navigating away mid-game. */
   useEffect(() => {
     if (puzzle.departing && !recordedRef.current) {
       recordedRef.current = true
-      const answered = quiz.stats.correctFirstTry + quiz.stats.correctLaterTry
-      recordGame({
-        subject,
-        subjectName: subjectInfo?.name ?? subject,
-        scorePercent: quiz.stats.questionsAnswered
-          ? Math.round((answered / quiz.stats.questionsAnswered) * 100)
-          : 0,
-        boarded: puzzle.boarded,
-        questionsAnswered: quiz.stats.questionsAnswered,
-        correctAnswers: answered,
-      })
+      promotePartialToGame(sessionRecord())
+    } else if (!puzzle.departing && quiz.stats.questionsAnswered > 0) {
+      recordPartialProgress(sessionRecord())
     }
-  }, [puzzle.departing])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quiz.stats.questionsAnswered, puzzle.departing, puzzle.boarded])
 
   /* wire quiz results into the puzzle: correct → seat pick, wrong → rider leaves */
   useEffect(() => {

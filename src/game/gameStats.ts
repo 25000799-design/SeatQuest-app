@@ -46,6 +46,8 @@ export interface GameRecord {
   boarded: number
   questionsAnswered: number
   correctAnswers: number
+  /** present only on the in-flight session's live partial record */
+  id?: string
 }
 
 const STORAGE_KEY = 'seatquest-game-stats'
@@ -84,6 +86,46 @@ export function recordGame(record: Omit<GameRecord, 'date'>) {
   saveRecords(records)
   mirrorToServer(full)
   return full
+}
+
+/** a stable id for the CURRENT session's partial record (one per visit to
+    the study page — reused so live updates replace, not duplicate) */
+const PARTIAL_KEY = 'seatquest-partial-id'
+export function currentPartialId(): string {
+  let id = sessionStorage.getItem(PARTIAL_KEY)
+  if (!id) {
+    id = `partial-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+    sessionStorage.setItem(PARTIAL_KEY, id)
+  }
+  return id
+}
+export function clearPartialId() {
+  sessionStorage.removeItem(PARTIAL_KEY)
+}
+
+/** UPSERT the in-flight session's partial progress — called after every
+    answered question. Keeps ONE live record for the current session in
+    localStorage, so progress survives refreshes/navigating away. */
+export function recordPartialProgress(record: Omit<GameRecord, 'date'>) {
+  const id = currentPartialId()
+  const full: GameRecord = { ...record, date: today() }
+  const records = loadRecords()
+  const idx = records.findIndex((r) => (r as GameRecord & { id?: string }).id === id)
+  if (idx >= 0) records[idx] = { ...full, id } as GameRecord & { id: string }
+  else records.push({ ...full, id } as GameRecord & { id: string })
+  saveRecords(records)
+  mirrorToServer(full)
+  return full
+}
+
+/** promote the partial record to a normal completed record */
+export function promotePartialToGame(record: Omit<GameRecord, 'date'>) {
+  const id = currentPartialId()
+  const records = loadRecords()
+  const filtered = records.filter((r) => (r as GameRecord & { id?: string }).id !== id)
+  saveRecords(filtered)
+  clearPartialId()
+  return recordGame(record)
 }
 
 export interface SubjectDayStats {
