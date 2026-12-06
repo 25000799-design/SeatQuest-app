@@ -31,7 +31,7 @@ export default function AuthShell({ title, subtitle, children }: AuthShellProps)
           <h1 className="auth-title">{title}</h1>
           <p className="auth-subtitle">{subtitle}</p>
           {children}
-          <p className="auth-note">🔒 Demo mode — nothing is sent anywhere yet!</p>
+          <p className="auth-note">🔐 Accounts are saved by the SeatQuest server.</p>
         </div>
       </section>
     </div>

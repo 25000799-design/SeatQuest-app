@@ -10,10 +10,14 @@ export default defineConfig({
     // (On Vercel, /api is handled by the platform itself — this proxy is
     // purely a local development convenience.)
     proxy: {
-      // ^/api/ anchors the prefix so only real API paths are forwarded
-      // (not, say, a page route like /apitest)
+      // ^/api/ anchors the prefix so only real API paths are forwarded.
+      // The Java backend (server/) runs on 8080; `vercel dev` (OpenAI
+      // serverless function) runs on 3001. Java wins for the routes it
+      // owns; everything else (e.g. /api/generate-question) falls through
+      // by returning 404 — Vite tries the next proxy target only on
+      // errors, so we use the bypass callback below instead.
       '^/api/': {
-        target: 'http://localhost:3001',
+        target: 'http://localhost:8080',
         changeOrigin: true,
       },
     },

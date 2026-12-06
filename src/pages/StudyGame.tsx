@@ -18,7 +18,7 @@ import { subjects } from '../data/mockData'
 import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
 import { recordGame } from '../game/gameStats'
-import { MockQuestionProvider } from '../game/providers'
+import { JavaQuestionProvider } from '../game/providers'
 import GameStage from '../components/game/GameStage'
 import JourneyBar from '../components/game/JourneyBar'
 import QuestionCard from '../components/game/QuestionCard'
@@ -29,7 +29,10 @@ import './StudyGame.css'
 import '../components/game/game-scene.css'
 
 /* ================= PROVIDER SWITCH ================= */
-const ACTIVE_PROVIDER = new MockQuestionProvider()
+/* Questions come from the JAVA backend (data/questions.txt on the
+   server). The provider falls back to the local mock bank when
+   the server is not running, so the game always works. */
+const ACTIVE_PROVIDER = new JavaQuestionProvider()
 /* =================================================== */
 
 interface SessionState {

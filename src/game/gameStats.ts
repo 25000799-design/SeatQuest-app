@@ -4,7 +4,38 @@
    Records every COMPLETED game (10/10 boarded) in localStorage,
    keyed by date, so the Progress page can show today's results.
    Replaying a subject adds a record — previous ones are kept.
+
+   Each record is ALSO mirrored to the Java backend
+   (POST /api/records → data/records.txt), so progress survives
+   even when the browser storage is cleared. Mirroring is
+   fire-and-forget: it never blocks or breaks the game.
    ============================================================ */
+
+/** the logged-in student id, set by AuthContext (for server sync) */
+let currentStudentId: string | null = null
+export function setStudentId(id: string | null) {
+  currentStudentId = id
+}
+
+function mirrorToServer(record: GameRecord) {
+  if (!currentStudentId) return
+  fetch('/api/records', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      studentId: currentStudentId,
+      date: record.date,
+      subject: record.subject,
+      subjectName: record.subjectName,
+      scorePercent: record.scorePercent,
+      boarded: record.boarded,
+      questionsAnswered: record.questionsAnswered,
+      correctAnswers: record.correctAnswers,
+    }),
+  }).catch(() => {
+    // server unreachable — localStorage copy still has the data
+  })
+}
 
 export interface GameRecord {
   date: string        // 'YYYY-MM-DD' (local)
@@ -50,6 +81,7 @@ export function recordGame(record: Omit<GameRecord, 'date'>) {
   const records = loadRecords()
   records.push(full)
   saveRecords(records)
+  mirrorToServer(full)
   return full
 }
 

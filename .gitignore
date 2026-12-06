@@ -22,3 +22,8 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 tsconfig.tsbuildinfo
+
+# Java backend build artifacts and runtime data
+server/src/**/*.class
+server/src/data/users.txt
+server/src/data/records.txt
