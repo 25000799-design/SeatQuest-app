@@ -1,5 +1,5 @@
 .footer {
-  background: var(--pink-soft);
+  background: var(--blue-soft); /* pastel blue, matches the header */
   margin-top: 4.5rem;
   padding: 2.4rem 0 1.6rem;
 }
