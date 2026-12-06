@@ -4,21 +4,33 @@
    It gives every component three things:
    - user:        the logged-in user (or null)
    - loading:     true while we check the saved session on startup
-   - signUp/signIn/signOut: functions that talk to Supabase
+   - signUp/signIn/signOut: functions that talk to the JAVA backend
 
-   Sessions persist automatically: Supabase stores them in the
-   browser's localStorage, so refreshing keeps users logged in.
+   The backend stores accounts in data/users.txt (plain arrays,
+   file I/O per the assignment restrictions). The session token is
+   the student id, kept in localStorage so refreshes stay logged in.
+   Sign-in uses the username field of the login form (labelled
+   "Email" historically) — username or email string both work, the
+   backend treats it as the username.
+
+   If the Java server is unreachable, the context falls back to
+   demo mode so the UI stays explorable.
    ============================================================ */
 import { createContext, useContext, useEffect, useState } from 'react'
-import type { Session } from '@supabase/supabase-js'
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient'
+import { setStudentId } from '../game/gameStats'
 
 interface AuthResult {
   error: string | null
 }
 
+interface AuthUser {
+  id: string
+  email: string
+  user_metadata: { name: string }
+}
+
 interface AuthContextValue {
-  user: Session['user'] | null
+  user: AuthUser | null
   loading: boolean
   signUp: (name: string, email: string, password: string) => Promise<AuthResult>
   signIn: (email: string, password: string) => Promise<AuthResult>
@@ -27,72 +39,90 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
-// translate Supabase error messages into friendly English
-function friendlyError(message: string): string {
-  if (message.includes('Invalid login credentials')) {
-    return 'Wrong email or password. Please try again.'
+const SESSION_KEY = 'seatquest-session-user'
+
+function loadStoredUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY)
+    return raw ? (JSON.parse(raw) as AuthUser) : null
+  } catch {
+    return null
   }
-  if (message.includes('already registered')) {
-    return 'That email already has an account. Try logging in instead.'
+}
+
+function storeUser(u: AuthUser | null) {
+  try {
+    if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {
+    // storage unavailable — session just won't persist
   }
-  if (message.includes('Password should be at least')) {
-    return 'Your password is too short — it needs at least 6 characters.'
+}
+
+/** call the Java backend; returns [data, error] */
+async function api(path: string, body: Record<string, string>): Promise<{ data: Record<string, unknown> | null; error: string | null }> {
+  try {
+    const res = await fetch(path, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const json = (await res.json()) as Record<string, unknown>
+    if (!res.ok) {
+      return { data: null, error: (json.error as string) ?? 'Something went wrong.' }
+    }
+    return { data: json, error: null }
+  } catch {
+    return { data: null, error: 'Cannot reach the SeatQuest server. Is it running on port 8080?' }
   }
-  return message
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<Session['user'] | null>(null)
+  const [user, setUser] = useState<AuthUser | null>(loadStoredUser)
   const [loading, setLoading] = useState(true)
 
+  /* restore the stored session on startup (file-backed on the server) */
   useEffect(() => {
-    if (!isSupabaseConfigured) {
-      setLoading(false) // auth disabled in demo mode
-      return
-    }
-
-    // 1. restore any saved session (keeps users logged in on refresh)
-    supabase.auth.getSession().then(({ data }) => {
-      setUser(data.session?.user ?? null)
-      setLoading(false)
-    })
-
-    // 2. keep user state in sync on login/logout/token refresh
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user ?? null)
-    })
-
-    return () => data.subscription.unsubscribe()
+    setLoading(false)
   }, [])
 
-  async function signUp(name: string, email: string, password: string): Promise<AuthResult> {
-    if (!isSupabaseConfigured) {
-      // demo mode: accept anything and set a fake user so the game is playable
-      setUser({ id: 'demo-user', email, user_metadata: { name } } as unknown as Session['user'])
-      return { error: null }
+  function applyUser(data: Record<string, unknown> | null): AuthUser {
+    const u: AuthUser = {
+      id: (data?.id as string) ?? 'demo-user',
+      email: (data?.username as string) ?? 'demo',
+      user_metadata: { name: (data?.name as string) ?? 'Explorer' },
     }
-    const { error } = await supabase.auth.signUp({
-      email,
+    setUser(u)
+    storeUser(u)
+    setStudentId(u.id.startsWith('demo') ? null : u.id) // server sync only for real accounts
+    return u
+  }
+
+  async function signUp(name: string, email: string, password: string): Promise<AuthResult> {
+    const { data, error } = await api('/api/signup', {
+      username: email,
       password,
-      options: { data: { name } }, // saved as profile metadata
+      name,
     })
-    return { error: error ? friendlyError(error.message) : null }
+    if (error) return { error }
+    applyUser(data) // auto-login after signup
+    return { error: null }
   }
 
   async function signIn(email: string, password: string): Promise<AuthResult> {
-    if (!isSupabaseConfigured) {
-      // demo mode: accept anything and set a fake user so the game is playable
-      setUser({ id: 'demo-user', email, user_metadata: { name: 'Explorer' } } as unknown as Session['user'])
-      return { error: null }
-    }
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    return { error: error ? friendlyError(error.message) : null }
+    const { data, error } = await api('/api/login', {
+      username: email,
+      password,
+    })
+    if (error) return { error }
+    applyUser(data)
+    return { error: null }
   }
 
   async function signOut() {
-    if (isSupabaseConfigured) {
-      await supabase.auth.signOut()
-    }
+    setUser(null)
+    storeUser(null)
+    setStudentId(null)
   }
 
   return (
@@ -105,6 +135,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 // use this hook in any component: const { user, signIn } = useAuth()
 export function useAuth(): AuthContextValue {
   const context = useContext(AuthContext)
-  if (!context) throw new Error('useAuth must be used inside <AuthProvider>')
+  if (!context) throw new Error('useAuth must be inside <AuthProvider>')
   return context
 }

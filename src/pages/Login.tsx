@@ -1,11 +1,10 @@
-/* Login — real email + password authentication via Supabase.
+/* Login — real authentication via the Java backend.
    Successful logins go to the Dashboard (or wherever the user
    was trying to reach before being asked to log in). */
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import AuthShell from '../components/auth/AuthShell'
 import { useAuth } from '../context/AuthContext'
-import { isSupabaseConfigured } from '../lib/supabaseClient'
 
 export default function Login() {
   const navigate = useNavigate()
@@ -34,19 +33,16 @@ export default function Login() {
       return
     }
 
-    if (isSupabaseConfigured) {
-      navigate(destination, { replace: true }) // real login: user state updates automatically
-    } else {
-      navigate(destination) // demo mode: just move to the dashboard, like before
-    }
+    // the Java backend verified the credentials — user state is set
+    navigate(destination, { replace: true })
   }
 
   return (
     <AuthShell title="Welcome back, rider! 🚌" subtitle="Show your ticket and take your seat.">
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" placeholder="you@seatquest.fun" required />
+          <label htmlFor="email">Username</label>
+          <input id="email" name="email" type="text" placeholder="yourname" required />
         </div>
 
         <div className="field">

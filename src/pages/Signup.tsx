@@ -1,10 +1,9 @@
-/* Sign-up — registers a real account via Supabase.
-   The name is saved as profile metadata on the user. */
+/* Sign-up — registers an account via the Java backend.
+   The account is stored in data/users.txt on the server. */
 import { useState } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import AuthShell from '../components/auth/AuthShell'
 import { useAuth } from '../context/AuthContext'
-import { isSupabaseConfigured } from '../lib/supabaseClient'
 
 export default function Signup() {
   const navigate = useNavigate()
@@ -36,14 +35,8 @@ export default function Signup() {
       return
     }
 
-    if (isSupabaseConfigured) {
-      setSuccess('Account created! Check your inbox to confirm your email, then log in.')
-      // head to login after a short pause so the message is readable
-      setTimeout(() => navigate('/login'), 2500)
-    } else {
-      // demo mode (no .env configured): pretend it worked, like before
-      navigate(destination)
-    }
+    // the Java backend auto-logs-in the new student: straight to the destination
+    navigate(destination)
   }
 
   return (
@@ -55,8 +48,8 @@ export default function Signup() {
         </div>
 
         <div className="field">
-          <label htmlFor="email">Email</label>
-          <input id="email" name="email" type="email" placeholder="you@seatquest.fun" required />
+          <label htmlFor="email">Username</label>
+          <input id="email" name="email" type="text" placeholder="yourname" required minLength={3} />
         </div>
 
         <div className="field">
