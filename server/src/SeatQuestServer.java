@@ -233,6 +233,12 @@ public class SeatQuestServer {
             if (e instanceof InterruptedException) Thread.currentThread().interrupt();
             System.out.println("[AI] preferences failed: " + e.getClass().getSimpleName());
             sendJson(ex, 502, Json.obj("error", Json.str("The AI preference generator is unavailable right now.")));
+        } catch (RuntimeException e) {
+            // never let a solver crash kill the exchange — the connection
+            // would close with no response and the browser shows a cryptic
+            // "not valid JSON" error instead of falling back gracefully
+            System.out.println("[AI] preferences crashed: " + e);
+            sendJson(ex, 502, Json.obj("error", Json.str("The AI preference generator hit an unexpected error.")));
         }
     }
 

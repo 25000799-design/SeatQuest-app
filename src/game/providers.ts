@@ -100,13 +100,15 @@ export class JavaQuestionProvider implements QuestionProvider {
     }
 
     let res: Response
+    let json: Record<string, unknown>
     try {
       res = await fetch(`/api/question?${qs.toString()}`)
+      // the backend may be down and return an HTML error page — treat
+      // any non-JSON body the same as "server down" → local bank
+      json = (await res.json()) as Record<string, unknown>
     } catch {
       return new MockQuestionProvider().getQuestion(params) // server down → local bank
     }
-
-    const json = (await res.json()) as Record<string, unknown>
     if (!res.ok) {
       throw new Error((json.error as string) ?? 'Could not load a question.')
     }

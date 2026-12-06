@@ -119,10 +119,47 @@ public class PreferenceGenerator {
                 cleaned = cleaned.substring(firstNL + 1, lastFence).trim();
             }
         }
+        /* Gemini sometimes double-encodes the whole object as a quoted
+           string ("{\"preferences\": ...}") — unwrap one string layer
+           BEFORE brace slicing, or the escaped quotes break key lookup */
+        if (cleaned.startsWith("\"")) {
+            cleaned = Json.unquoteFirst(cleaned).trim();
+        }
+
         int braceStart = cleaned.indexOf('{');
         int braceEnd = cleaned.lastIndexOf('}');
         if (braceStart >= 0 && braceEnd > braceStart) {
             cleaned = cleaned.substring(braceStart, braceEnd + 1);
+        }
+
+        /* the prompt asks for {"preferences": {...}} — unwrap that wrapper
+           so the per-character lookup below works either wrapped or flat.
+           Brace-matched by hand: Json.getValue has no branch for object
+           values, so Json.getString would truncate the inner object at
+           the first space (crashing later lookups). */
+        int prefsKey = cleaned.indexOf("\"preferences\"");
+        if (prefsKey >= 0) {
+            int open = cleaned.indexOf('{', prefsKey);
+            if (open >= 0) {
+                int depth = 0;
+                boolean inStr = false;
+                int close = -1;
+                for (int i = open; i < cleaned.length(); i++) {
+                    char c = cleaned.charAt(i);
+                    if (inStr) {
+                        if (c == '\\') { i++; continue; }
+                        if (c == '"') inStr = false;
+                    } else if (c == '"') {
+                        inStr = true;
+                    } else if (c == '{') {
+                        depth++;
+                    } else if (c == '}') {
+                        depth--;
+                        if (depth == 0) { close = i; break; }
+                    }
+                }
+                if (close > open) cleaned = cleaned.substring(open, close + 1);
+            }
         }
 
         String[] out = new String[CHARACTER_IDS.length];
