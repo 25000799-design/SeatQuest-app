@@ -1,13 +1,57 @@
 /* ============================================================
    Providers — pluggable question sources.
 
-   JavaQuestionProvider talks to the JAVA backend (server/,
-   GET /api/question → data/questions.txt). If the server is
-   unreachable it transparently falls back to the local mock
-   bank, so the game always works.
+   GeminiQuestionProvider asks the Java backend to generate a
+   question with Google Gemini (server holds the key). If the
+   AI endpoint is unavailable or rejects the output, it falls
+   back to JavaQuestionProvider (the bank), which itself falls
+   back to the local mock bank — the game always works.
    ============================================================ */
 import { mockQuestions } from './mockQuestions'
 import type { Question, QuestionProvider } from './types'
+
+export class GeminiQuestionProvider implements QuestionProvider {
+  readonly source = 'gemini'
+
+  async getQuestion(params: {
+    subject: string
+    difficulty: string
+    excludeIds: string[]
+  }): Promise<Question> {
+    try {
+      const fetched = await fetch('/api/generate-question', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: params.subject,
+          difficulty: params.difficulty,
+          previousQuestions: params.excludeIds,
+        }),
+      })
+      /* only trust 200 responses; anything else (405/502/503/empty body) falls back */
+      if (fetched.ok) {
+        const json = (await fetched.json()) as Record<string, unknown>
+        if (json && json.question && json.options && json.correctAnswer) {
+          return {
+            id: json.id as string,
+            subject: json.subject as string,
+            difficulty: json.difficulty as 'easy' | 'medium' | 'hard',
+            question: json.question as string,
+            options: json.options as string[],
+            correctAnswer: json.correctAnswer as string,
+            hints: (json.hints as string[]) ?? [],
+            explanation: json.explanation as string,
+          }
+        }
+      }
+    } catch {
+      // network error or bad JSON → fall through to the deterministic bank
+    }
+
+    /* AI unavailable/rejected → deterministic bank (which has its own mock fallback) */
+    return new JavaQuestionProvider().getQuestion(params)
+  }
+}
 
 export class JavaQuestionProvider implements QuestionProvider {
   readonly source = 'java'

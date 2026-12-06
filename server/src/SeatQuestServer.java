@@ -6,6 +6,8 @@
      POST /api/signup        {username,password,name}
      POST /api/login         {username,password}
      GET  /api/question?subject=&difficulty=&exclude=a,b,c
+     POST /api/generate-question   {subject,difficulty,previousQuestions[]}
+                             — Gemini AI generation (AI integration)
      POST /api/records       {studentId,date,subject,subjectName,scorePercent,boarded,questionsAnswered,correctAnswers}
      GET  /api/records?studentId=
    Every handler catches the custom exceptions and converts
@@ -28,6 +30,8 @@ public class SeatQuestServer {
     private UserStore users;
     private RecordStore records;
     private QuestionBank questions;
+    private AiQuestionFactory aiFactory;            // Gemini-backed questions (null when no key)
+    private PreferenceGenerator preferenceFactory;  // Gemini-backed seat preferences (null when no key)
 
     public static void main(String[] args) throws IOException {
         new SeatQuestServer().start();
@@ -41,10 +45,22 @@ public class SeatQuestServer {
         records = new RecordStore("data/records.txt", users);
         questions = new QuestionBank("data/questions.txt");
 
+        /* ---------- Gemini AI (optional): only wired when a key exists ---------- */
+        GeminiClient gemini = new GeminiClient();
+        if (gemini.isConfigured()) {
+            aiFactory = new AiQuestionFactory(gemini);
+            preferenceFactory = new PreferenceGenerator(gemini);
+            System.out.println("Gemini AI enabled (model: " + gemini.getModel() + ")");
+        } else {
+            System.out.println("GEMINI_API_KEY not set - AI generation disabled, using question bank only");
+        }
+
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
         server.createContext("/api/signup", this::handleSignup);
         server.createContext("/api/login", this::handleLogin);
         server.createContext("/api/question", this::handleQuestion);
+        server.createContext("/api/generate-question", this::handleGenerateQuestion);
+        server.createContext("/api/generate-preferences", this::handlePreferences);
         server.createContext("/api/records", this::handleRecords);
         server.createContext("/api/ping", this::handlePing);
         /* null executor = requests handled on the dispatcher thread,
@@ -188,6 +204,88 @@ public class SeatQuestServer {
                     "type", Json.str(q.getClass().getSimpleName())));
         } catch (ValidationException e) {
             sendJson(ex, 400, Json.obj("error", Json.str(e.getMessage())));
+        }
+    }
+
+    /* ---------- AI character seating preferences (Gemini) ---------- */
+
+    private void handlePreferences(HttpExchange ex) throws IOException {
+        if (!ex.getRequestMethod().equals("POST")) {
+            sendJson(ex, 405, Json.obj("error", Json.str("Only POST is allowed.")));
+            return;
+        }
+        if (preferenceFactory == null) {
+            sendJson(ex, 503, Json.obj("error", Json.str("AI preferences are not configured on the server.")));
+            return;
+        }
+
+        try {
+            String[] types = preferenceFactory.generateAll("session");
+            /* characterIds are fixed and known; build parallel JSON arrays */
+            String[] ids = new String[]{"mai", "leo", "zara", "sam", "adli", "nina", "omar", "priya", "qistina", "ravi"};
+            sendJson(ex, 200, Json.obj(
+                    "characterIds", Json.arr(wrap(ids)),
+                    "preferences", Json.arr(wrap(types))));
+        } catch (ValidationException e) {
+            System.out.println("[AI] preferences rejected: " + e.getMessage());
+            sendJson(ex, 502, Json.obj("error", Json.str(e.getMessage())));
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            System.out.println("[AI] preferences failed: " + e.getClass().getSimpleName());
+            sendJson(ex, 502, Json.obj("error", Json.str("The AI preference generator is unavailable right now.")));
+        }
+    }
+
+    /* ---------- AI question generation (Gemini) ---------- */
+
+    private void handleGenerateQuestion(HttpExchange ex) throws IOException {
+        if (!ex.getRequestMethod().equals("POST")) {
+            sendJson(ex, 405, Json.obj("error", Json.str("Only POST is allowed.")));
+            return;
+        }
+        if (aiFactory == null) {
+            sendJson(ex, 503, Json.obj("error", Json.str("AI generation is not configured on the server.")));
+            return;
+        }
+
+        String body = readBody(ex);
+        String subject = Json.getString(body, "subject");
+        String difficulty = Json.getString(body, "difficulty");
+        String[] previous = Json.getArray(body, "previousQuestions");
+
+        try {
+            if (subject == null || !subject.matches("biology|chemistry|physics|mathematics|history")) {
+                throw new ValidationException("Invalid subject.");
+            }
+            if (difficulty == null || !difficulty.matches("easy|medium|hard")) {
+                throw new ValidationException("Invalid difficulty.");
+            }
+        } catch (ValidationException e) {
+            /* request problem (client's fault) → 400, not 502 */
+            sendJson(ex, 400, Json.obj("error", Json.str(e.getMessage())));
+            return;
+        }
+
+        try {
+            MCQQuestion q = aiFactory.generate(subject, difficulty, previous);
+            sendJson(ex, 200, Json.obj(
+                    "id", Json.str(q.getId()),
+                    "subject", Json.str(q.getSubject()),
+                    "difficulty", Json.str(q.getDifficulty()),
+                    "question", Json.str(q.getText()),
+                    "options", Json.arr(wrap(q.getOptions())),
+                    "correctAnswer", Json.str(q.getCorrectAnswer()),
+                    "hints", Json.arr(wrap(q.hintsFor(q.totalHints()))),
+                    "explanation", Json.str(q.getExplanation()),
+                    "type", Json.str("ai")));
+        } catch (ValidationException e) {
+            /* AI output failed validation → 502 so the frontend falls back */
+            System.out.println("[AI] generation rejected: " + e.getMessage());
+            sendJson(ex, 502, Json.obj("error", Json.str(e.getMessage())));
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+            System.out.println("[AI] generation failed: " + e.getClass().getSimpleName());
+            sendJson(ex, 502, Json.obj("error", Json.str("The AI question generator is unavailable right now.")));
         }
     }
 

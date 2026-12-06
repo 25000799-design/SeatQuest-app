@@ -18,7 +18,7 @@ import { subjects } from '../data/mockData'
 import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
 import { recordGame } from '../game/gameStats'
-import { JavaQuestionProvider } from '../game/providers'
+import { GeminiQuestionProvider } from '../game/providers'
 import GameStage from '../components/game/GameStage'
 import JourneyBar from '../components/game/JourneyBar'
 import QuestionCard from '../components/game/QuestionCard'
@@ -29,10 +29,10 @@ import './StudyGame.css'
 import '../components/game/game-scene.css'
 
 /* ================= PROVIDER SWITCH ================= */
-/* Questions come from the JAVA backend (data/questions.txt on the
-   server). The provider falls back to the local mock bank when
-   the server is not running, so the game always works. */
-const ACTIVE_PROVIDER = new JavaQuestionProvider()
+/* Questions are AI-generated with Google Gemini via the Java backend
+   (the key lives server-side). Fallback chain: Gemini → Java question
+   bank → local mock bank, so the game always works offline. */
+const ACTIVE_PROVIDER = new GeminiQuestionProvider()
 /* =================================================== */
 
 interface SessionState {

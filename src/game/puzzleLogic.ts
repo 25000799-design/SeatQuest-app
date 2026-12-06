@@ -161,6 +161,41 @@ export function generateRequest(bus: BusState, boardedCount: number): SeatReques
   return { id: `req-any-${Date.now()}`, type: 'any', text: d.text, hint: d.hint, validSeats: anyEmpty }
 }
 
+/* ---------- AI preference support ----------
+   Used by usePuzzleGame to turn an AI-assigned RequestType into a
+   real request, with a satisfiability check so the game never
+   shows a request no seat can fulfil. */
+
+/** does this request type have at least one valid empty seat right now? */
+export function isTypeStillSatisfiable(type: RequestType, bus: BusState): boolean {
+  const d = DEFS.find((def) => def.type === type)
+  if (!d) return false
+  const isFree = (id: string) => !bus[id]
+  const validSeats = d.valid
+    ? d.valid(bus).filter(isFree)
+    : d.pool.filter(isFree).filter(d.matches)
+  return validSeats.length > 0
+}
+
+/** build a request of an EXACT type (AI preference), or null if unsatisfiable */
+export function buildRequestFromType(
+  type: RequestType,
+  bus: BusState,
+  boardedCount: number,
+): SeatRequestPuzzle | null {
+  const d = DEFS.find((def) => def.type === type)
+  if (!d || boardedCount < UNLOCK_AT[d.type]) return null
+  const isFree = (id: string) => !bus[id]
+  const validSeats = d.valid
+    ? d.valid(bus).filter(isFree)
+    : d.pool.filter(isFree).filter(d.matches)
+  if (validSeats.length === 0) return null
+  return {
+    id: `req-${d.type}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    type: d.type, text: d.text, hint: d.hint, validSeats,
+  }
+}
+
 /** does the chosen seat satisfy the request? */
 export function seatMatchesRequest(request: SeatRequestPuzzle, seatId: string): boolean {
   return request.validSeats.includes(seatId)
