@@ -45,3 +45,9 @@ fi
 
 echo "Starting SeatQuest backend on http://localhost:8080 ..."
 java -cp out SeatQuestServer
+
+# fall through here only if the JVM exited — restart loop keeps
+# the backend alive until the operator closes the window
+echo "Backend exited (exit $?). Restarting in 3 seconds... (close this window to stop)"
+sleep 3
+exec bash "$0"
