@@ -50,6 +50,8 @@ export function useQuizEngine(provider: QuestionProvider, subject: string, diffi
     setAttempts(0)
     setLastAnswer(null)
     setWasCorrect(false)
+    setQuestion(null) // clear the previous rider's question immediately —
+                      // showing it (with its hints) on a new turn is a bug
     try {
       const q = await provider.getQuestion({ subject, difficulty, excludeIds: askedIds.current })
       askedIds.current.push(q.id)

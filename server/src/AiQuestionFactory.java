@@ -104,12 +104,93 @@ public class AiQuestionFactory {
         return p.toString();
     }
 
+    /**
+     * Parse whatever Gemini put in the "hints" field into a clean
+     * String[3]. Structurally supported inputs:
+     *   1. an array of three plain strings:        ["a","b","c"]
+     *   2. an array of three labelled objects:     [{"h1":"a"},{"h2":"b"},{"h3":"c"}]
+     *      (also accepts keys "hint"/"text"/"1"/"2"/"3")
+     *   3. an object containing a "hints" array:   {"hints":[...]} — either shape above
+     *      (also an object with h1/h2/h3 keys directly)
+     * Extra fields are ignored; escaped quotes and commas inside hint
+     * text survive intact (Json.getArray is escape-aware); missing
+     * hints return fewer than 3 so the caller can decide.
+     */
+    static String[] normalizeHints(String[] rawHints) {
+        /* case 3: a single element that is itself an object containing hints */
+        if (rawHints.length == 1 && rawHints[0] != null && rawHints[0].startsWith("{")) {
+            String obj = rawHints[0];
+            String[] nested = Json.getArray(obj, "hints");
+            if (nested.length >= 3) {
+                return normalizeHints(nested); // recurse into the real array
+            }
+            /* object with h1/h2/h3 keys directly */
+            String a = Json.getString(obj, "h1");
+            String b = Json.getString(obj, "h2");
+            String c = Json.getString(obj, "h3");
+            if (a != null && b != null && c != null) {
+                return new String[]{stripSelfLabel(a).trim(), stripSelfLabel(b).trim(), stripSelfLabel(c).trim()};
+            }
+        }
+
+        /* cases 1 & 2: per-element */
+        String[] out = new String[rawHints.length];
+        for (int i = 0; i < rawHints.length; i++) {
+            String el = rawHints[i] == null ? "" : rawHints[i].trim();
+            if (el.startsWith("{")) {
+                /* labelled hint object — extract the first string value */
+                String text = firstStringValue(el);
+                out[i] = text == null ? "" : stripSelfLabel(text).trim();
+            } else {
+                /* plain string — Gemini sometimes writes its own labels
+                   ("h1: ...", "Hint 2: ...") into the text; strip them so
+                   players never see internal numbering */
+                out[i] = stripSelfLabel(el);
+            }
+        }
+        return out;
+    }
+
+    /** remove a leading self-label ("h1:", "h2:", "Hint 3:", "\": \"", "1 -" …) */
+    static String stripSelfLabel(String h) {
+        if (h == null) return "";
+        String out = h.replaceFirst("(?i)^\\s*(h[123]|hint)\\s*[1-3]?\\s*[:.\\-–]?\\s*", "");
+        /* Gemini also sometimes emits an orphan key-colon prefix: ": \"text\""
+           — strip the prefix AND the orphan trailing quote it leaves behind */
+        out = out.replaceFirst("^\\s*\"?\\s*:\\s*\"?\\s*", "");
+        if (out.endsWith("\"") && !out.startsWith("\"")) {
+            out = out.substring(0, out.length() - 1);
+        }
+        return out;
+    }
+
+    /** the value of the first string-valued key in a flat JSON object */
+    private static String firstStringValue(String obj) {
+        for (String key : new String[]{"h1", "h2", "h3", "hint", "text"}) {
+            String v = Json.getString(obj, key);
+            if (v != null && !v.isBlank()) return v;
+        }
+        /* fall back to any string value present */
+        for (String key : new String[]{"a", "b", "c", "1", "2", "3"}) {
+            String v = Json.getString(obj, key);
+            if (v != null && !v.isBlank()) return v;
+        }
+        return null;
+    }
+
     /** parse the reply JSON and enforce every quality rule; throws ValidationException */
     MCQQuestion parseAndValidate(String reply, String subject, String difficulty)
             throws ValidationException {
 
         /* strip markdown fences if Gemini added them despite instructions */
         String cleaned = reply.trim();
+        /* GeminiClient returns the reply as a RAW JSON string literal
+           (quotes included, escapes intact) so downstream unescaping
+           happens exactly once. Unwrap that outer string first. */
+        if (cleaned.startsWith("\"") && cleaned.endsWith("\"") && cleaned.length() >= 2) {
+            String inner = Json.unquoteFirst(cleaned);
+            if (inner != null && inner.contains("question")) cleaned = inner.trim();
+        }
         if (cleaned.startsWith("```")) {
             int firstNL = cleaned.indexOf('\n');
             int lastFence = cleaned.lastIndexOf("```");
@@ -127,7 +208,7 @@ public class AiQuestionFactory {
         String question = Json.getString(cleaned, "question");
         String[] options = Json.getArray(cleaned, "options");
         String correctAnswer = Json.getString(cleaned, "correctAnswer");
-        String[] hints = Json.getArray(cleaned, "hints");
+        String[] hints = normalizeHints(Json.getArray(cleaned, "hints"));
         String explanation = Json.getString(cleaned, "explanation");
 
         if (question == null || question.trim().length() < 5) {

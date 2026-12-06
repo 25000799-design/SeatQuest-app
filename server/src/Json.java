@@ -54,6 +54,17 @@ public final class Json {
 
     /* ---------- parsing (flat objects only) ---------- */
 
+    /**
+     * If `json` is itself a JSON string literal (starts and ends with
+     * quotes, escapes intact), return its decoded value; otherwise
+     * return it unchanged. Used when a reply is JSON-in-JSON.
+     */
+    public static String unquoteFirst(String json) {
+        String s = json == null ? "" : json.trim();
+        if (s.length() < 2 || s.charAt(0) != '"' || s.charAt(s.length() - 1) != '"') return json;
+        return unescape(s);
+    }
+
     /** extract the string value of a top-level key; null if missing */
     public static String getString(String json, String key) {
         String[] out = getValue(json, key);
@@ -70,15 +81,31 @@ public final class Json {
         body = body.substring(1, body.length() - 1);
         if (body.isBlank()) return new String[0];
 
-        /* split on commas that are not inside strings — plain array, sized generously */
+        /* split into top-level elements on commas that are OUTSIDE any
+           string — correctly tracking escape sequences (\" stays inside
+           the string; only a real quote toggles the string state).
+           Object/array elements are kept as raw JSON for the caller. */
         String[] scratch = new String[body.length() + 1];
         int partCount = 0;
         boolean inString = false;
+        int depth = 0; // nested [] or {} inside an element
         StringBuilder cur = new StringBuilder();
         for (int i = 0; i < body.length(); i++) {
             char c = body.charAt(i);
-            if (c == '"' && (i == 0 || body.charAt(i - 1) != '\\')) inString = !inString;
-            if (c == ',' && !inString) {
+            if (inString) {
+                cur.append(c);
+                if (c == '\\') {           // escape pair always belongs to the string
+                    if (i + 1 < body.length()) { cur.append(body.charAt(i + 1)); i++; }
+                } else if (c == '"') {
+                    inString = false;
+                }
+                continue;
+            }
+            /* not in a string */
+            if (c == '"') { inString = true; cur.append(c); continue; }
+            if (c == '[' || c == '{') depth++;
+            if (c == ']' || c == '}') depth--;
+            if (c == ',' && depth == 0) {
                 scratch[partCount++] = cur.toString();
                 cur.setLength(0);
             } else {
@@ -90,7 +117,7 @@ public final class Json {
         String[] result = new String[partCount];
         for (int i = 0; i < partCount; i++) {
             result[i] = unescape(scratch[i].trim());
-            /* strip surrounding quotes */
+            /* strip surrounding quotes of plain string elements */
             if (result[i].startsWith("\"") && result[i].endsWith("\"") && result[i].length() >= 2) {
                 result[i] = result[i].substring(1, result[i].length() - 1);
             }
@@ -124,13 +151,21 @@ public final class Json {
             int j = i;
             while (j < json.length()) {
                 char c = json.charAt(j);
-                if (c == '"' && (j == 0 || json.charAt(j - 1) != '\\')) inString = !inString;
-                if (!inString) {
-                    if (c == '[') depth++;
-                    if (c == ']') { depth--; if (depth == 0) break; }
+                if (inString) {
+                    /* escape pair belongs to the string; a lone \" never closes it */
+                    if (c == '\\') { j += 2; continue; }
+                    if (c == '"') inString = false;
+                    j++;
+                    continue;
                 }
+                if (c == '"') { inString = true; j++; continue; }
+                if (c == '[') depth++;
+                if (c == ']') { depth--; if (depth == 0) break; }
                 j++;
             }
+            /* malformed (no closing bracket) -> clamp to end, the caller's
+               shape check turns it into an empty array instead of crashing */
+            if (j >= json.length()) j = json.length() - 1;
             return new String[]{ json.substring(i, j + 1), Integer.toString(j + 1) };
         }
         /* number / true / false / null */

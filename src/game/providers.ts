@@ -10,6 +10,36 @@
 import { mockQuestions } from './mockQuestions'
 import type { Question, QuestionProvider } from './types'
 
+/* ---------- hint guarantee ----------
+   Every question handed to the quiz engine must have exactly 3
+   non-empty hints (the UI reveals one per wrong attempt). AI or
+   bank data that fails this is repaired here, centrally, so no
+   provider can leak undefined/null/empty hints to the player.
+
+   The scaffolds are PROGRESSIVE — mirror the AI hint contract:
+   hint 1 nudges thinking, hint 2 narrows, hint 3 pushes toward
+   deciding without stating the answer. */
+function withGuaranteedHints(q: Question): Question {
+  const hints = (Array.isArray(q.hints) ? q.hints : [])
+    .map((h) => (typeof h === 'string' ? h.trim() : ''))
+    .filter((h) => h.length > 0)
+    .slice(0, 3)
+
+  while (hints.length < 3) {
+    hints.push(
+      [
+        /* hint 1: start from the question itself */
+        `Start with the question itself: "${q.question}". Which options can you rule out right away?`,
+        /* hint 2: narrow using the options' wording */
+        `Look closely at the remaining options — spot the differences in their wording; only one matches every condition the question sets.`,
+        /* hint 3: strongest scaffold, still answer-agnostic */
+        `Re-read each surviving option against the question one clause at a time; the option that fails even one detail is not the answer.`,
+      ][hints.length],
+    )
+  }
+  return { ...q, hints: hints.slice(0, 3) }
+}
+
 export class GeminiQuestionProvider implements QuestionProvider {
   readonly source = 'gemini'
 
@@ -32,7 +62,7 @@ export class GeminiQuestionProvider implements QuestionProvider {
       if (fetched.ok) {
         const json = (await fetched.json()) as Record<string, unknown>
         if (json && json.question && json.options && json.correctAnswer) {
-          return {
+          return withGuaranteedHints({
             id: json.id as string,
             subject: json.subject as string,
             difficulty: json.difficulty as 'easy' | 'medium' | 'hard',
@@ -41,7 +71,7 @@ export class GeminiQuestionProvider implements QuestionProvider {
             correctAnswer: json.correctAnswer as string,
             hints: (json.hints as string[]) ?? [],
             explanation: json.explanation as string,
-          }
+          })
         }
       }
     } catch {
@@ -81,7 +111,7 @@ export class JavaQuestionProvider implements QuestionProvider {
       throw new Error((json.error as string) ?? 'Could not load a question.')
     }
 
-    return {
+    return withGuaranteedHints({
       id: json.id as string,
       subject: json.subject as string,
       difficulty: json.difficulty as 'easy' | 'medium' | 'hard',
@@ -90,7 +120,7 @@ export class JavaQuestionProvider implements QuestionProvider {
       correctAnswer: json.correctAnswer as string,
       hints: (json.hints as string[]) ?? [],
       explanation: json.explanation as string,
-    }
+    })
   }
 }
 

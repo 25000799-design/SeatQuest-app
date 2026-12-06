@@ -94,33 +94,19 @@ public class GeminiClient {
         while (i < json.length() && json.charAt(i) == ' ') i++;
         if (i >= json.length() || json.charAt(i) != '"') return null;
 
-        StringBuilder b = new StringBuilder();
-        i++;
-        while (i < json.length()) {
-            char c = json.charAt(i);
-            if (c == '\\' && i + 1 < json.length()) {
-                char n = json.charAt(++i);
-                switch (n) {
-                    case 'n': b.append('\n'); break;
-                    case 'r': b.append('\r'); break;
-                    case 't': b.append('\t'); break;
-                    case '"': b.append('"'); break;
-                    case '\\': b.append('\\'); break;
-                    case 'u':
-                        if (i + 4 < json.length()) {
-                            b.append((char) Integer.parseInt(json.substring(i + 1, i + 5), 16));
-                            i += 4;
-                        }
-                        break;
-                    default: b.append(n);
-                }
-            } else if (c == '"') {
-                break;
-            } else {
-                b.append(c);
-            }
-            i++;
+        /* return the RAW string value (quotes included, escapes intact).
+           The caller's JSON parser unescapes it exactly once — unescaping
+           here too would turn \" inside hint text into real quotes, which
+           then break the downstream array parsing (hints came out as
+           h1": "... fragments). */
+        int j = i + 1;
+        while (j < json.length()) {
+            char c = json.charAt(j);
+            if (c == '\\') { j += 2; continue; }
+            if (c == '"') break;
+            j++;
         }
-        return b.toString();
+        if (j > json.length()) return null;
+        return json.substring(i, Math.min(j + 1, json.length()));
     }
 }
