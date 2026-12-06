@@ -48,8 +48,8 @@ export default function Signup() {
         </div>
 
         <div className="field">
-          <label htmlFor="email">Username</label>
-          <input id="email" name="email" type="text" placeholder="yourname" required minLength={3} />
+          <label htmlFor="email">Email Address</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required />
         </div>
 
         <div className="field">

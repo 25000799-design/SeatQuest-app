@@ -41,8 +41,8 @@ export default function Login() {
     <AuthShell title="Welcome back, rider! 🚌" subtitle="Show your ticket and take your seat.">
       <form className="auth-form" onSubmit={handleSubmit}>
         <div className="field">
-          <label htmlFor="email">Username</label>
-          <input id="email" name="email" type="text" placeholder="yourname" required />
+          <label htmlFor="email">Email Address</label>
+          <input id="email" name="email" type="email" placeholder="you@example.com" required />
         </div>
 
         <div className="field">

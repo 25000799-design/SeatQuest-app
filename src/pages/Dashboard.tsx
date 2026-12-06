@@ -11,7 +11,7 @@ import './Dashboard.css'
 export default function Dashboard() {
   const { user, signOut } = useAuth()
 
-  // real name from Supabase profile metadata; falls back for demo mode
+  // real name from the logged-in user; falls back for demo mode
   const displayName = user?.user_metadata?.name ?? mockUser.name
 
   const [selectedSubject, setSelectedSubject] = useState<string | null>(null)
