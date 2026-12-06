@@ -90,13 +90,23 @@ public class AiQuestionFactory {
         p.append("- hint 3: a strong clue that guides the player WITHOUT directly revealing the answer whenever possible.\n");
         p.append("The explanation must clearly teach why the correct answer is correct and why the others are wrong.\n");
         p.append("Write in clear, friendly English suitable for a 16-17 year old student.\n");
+        p.append("CRITICAL: the \"correctAnswer\" value must be EXACTLY one of the four option strings, copied character for character.\n");
         p.append("Reply with ONLY this JSON — no markdown fences, no extra text:\n");
         p.append("{\"question\": \"...\", \"options\": [\"A\",\"B\",\"C\",\"D\"], \"correctAnswer\": \"...\", ");
         p.append("\"hints\": [\"h1\",\"h2\",\"h3\"], \"explanation\": \"...\"}");
 
         String reply = client.generate(prompt(p));
         generatedCount++;
-        return parseAndValidate(reply, subject, difficulty);
+        try {
+            return parseAndValidate(reply, subject, difficulty);
+        } catch (ValidationException e) {
+            // retry once: Gemini occasionally paraphrases the correct answer
+            // or sends malformed JSON — a second request usually succeeds
+            System.out.println("[AI] retrying after rejection: " + e.getMessage());
+            String second = client.generate(prompt(p));
+            generatedCount++;
+            return parseAndValidate(second, subject, difficulty);
+        }
     }
 
     private static String prompt(StringBuilder p) {
@@ -227,9 +237,18 @@ public class AiQuestionFactory {
                 }
             }
         }
+        /* match the answer tolerantly: Gemini sometimes returns the
+           correct option with extra wording, different case or stray
+           spaces — reject only when it matches NO option at all */
         boolean answerInOptions = false;
-        for (String o : options) {
-            if (correctAnswer != null && correctAnswer.equals(o)) answerInOptions = true;
+        if (correctAnswer != null) {
+            for (String o : options) {
+                if (normalize(o).equals(normalize(correctAnswer))) {
+                    answerInOptions = true;
+                    correctAnswer = o; // keep the option's exact text for grading
+                    break;
+                }
+            }
         }
         if (!answerInOptions) {
             throw new ValidationException("AI correctAnswer does not match any option.");
@@ -251,5 +270,10 @@ public class AiQuestionFactory {
                 question.trim(), options, correctAnswer.trim(),
                 explanation.trim(),
                 new String[]{hints[0].trim(), hints[1].trim(), hints[2].trim()});
+    }
+
+    /** case- and punctuation-insensitive comparison for answer matching */
+    private static String normalize(String s) {
+        return s == null ? "" : s.trim().toLowerCase().replaceAll("[\\s.,;:!?\"']+", "");
     }
 }
