@@ -134,6 +134,7 @@ export interface SubjectDayStats {
   timesPlayed: number
   latestPercent: number
   averagePercent: number   // overall performance today
+  questionsAnswered: number // total questions answered today for this subject
 }
 
 export interface DailySummary {
@@ -163,6 +164,7 @@ export function getDailySummary(): DailySummary {
     averagePercent: Math.round(
       list.reduce((sum, r) => sum + r.scorePercent, 0) / list.length,
     ),
+    questionsAnswered: list.reduce((sum, r) => sum + r.questionsAnswered, 0),
   }))
 
   // most-played first, then by average

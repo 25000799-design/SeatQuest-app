@@ -68,7 +68,9 @@ export default function Progress() {
                     <span className="src-emoji">{meta?.emoji ?? '📘'}</span>
                     <div>
                       <h3 className="src-name">{s.subjectName}</h3>
-                      <p className="src-plays">played {s.timesPlayed}× today</p>
+                      <p className="src-plays">
+                        played {s.timesPlayed}× today · {s.questionsAnswered} question{s.questionsAnswered === 1 ? '' : 's'} answered
+                      </p>
                     </div>
                     <span className="src-latest" title="Latest result">{s.latestPercent}%</span>
                   </header>
