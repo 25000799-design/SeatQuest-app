@@ -1,5 +1,5 @@
 .navbar {
-  background: var(--pink);
+  background: #D1F9D1; /* pastel green header */
   padding: 0 0 1.8rem;
 }
 
@@ -36,13 +36,13 @@
   font-family: var(--font-display);
   font-size: 1.65rem;
   font-weight: 900;
-  color: #fff;
+  color: var(--ink);
   letter-spacing: 0.01em;
 }
 
 .logo-text em {
   font-style: italic;
-  color: var(--yellow);
+  color: var(--violet-deep);
 }
 
 /* --- desktop links --- */
@@ -53,7 +53,7 @@
 }
 
 .nav-link {
-  color: #fff;
+  color: var(--ink);
   font-weight: 800;
   padding: 0.45rem 1rem;
   border-radius: var(--radius-pill);
@@ -61,13 +61,13 @@
 }
 
 .nav-link:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(38, 36, 61, 0.12);
   transform: rotate(-2deg);
 }
 
 .nav-link.active {
-  background: var(--yellow);
-  color: var(--ink);
+  background: var(--violet-deep);
+  color: #fff;
 }
 
 .nav-cta {
