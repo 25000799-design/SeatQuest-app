@@ -18,6 +18,7 @@ import { useCallback, useRef, useState } from 'react'
 import { BUS_SEATS, TARGET_PASSENGERS, seatById } from './seatMap'
 import { seatMatchesRequest, generateRequest } from './puzzleLogic'
 import type { SeatRequestPuzzle } from './puzzleLogic'
+import { REPLACEMENT_NAMES } from './students'
 
 export type PassengerPhase = 'waiting' | 'current' | 'boarding' | 'seated' | 'leaving'
 
@@ -51,23 +52,18 @@ interface PuzzleState {
 
 /** the 10 original characters */
 const ORIGINALS: Omit<Passenger, 'isOriginal' | 'phase'>[] = [
-  { id: 'mai', name: 'Pixie', color: '#B5A5F5', emoji: '😊' },
-  { id: 'leo', name: 'Bumble', color: '#8DB9F5', emoji: '😄' },
-  { id: 'zara', name: 'Twinkle', color: '#F29BB8', emoji: '🤓' },
-  { id: 'sam', name: 'Waffles', color: '#FFD16F', emoji: '😎' },
-  { id: 'adli', name: 'Doodle', color: '#91D5B5', emoji: '🧐' },
-  { id: 'nina', name: 'Marshmallow', color: '#FFA982', emoji: '😃' },
-  { id: 'omar', name: 'Pip', color: '#8DB9F5', emoji: '😀' },
-  { id: 'priya', name: 'Giggles', color: '#F29BB8', emoji: '🤩' },
-  { id: 'qistina', name: 'Snowdrop', color: '#91D5B5', emoji: '😌' },
-  { id: 'ravi', name: 'Sunny', color: '#FFD16F', emoji: '😇' },
+  { id: 'mai', name: 'Mai', color: '#B5A5F5', emoji: '😊' },
+  { id: 'leo', name: 'Leo', color: '#8DB9F5', emoji: '😄' },
+  { id: 'zara', name: 'Zara', color: '#F29BB8', emoji: '🤓' },
+  { id: 'sam', name: 'Sam', color: '#FFD16F', emoji: '😎' },
+  { id: 'adli', name: 'Adli', color: '#91D5B5', emoji: '🧐' },
+  { id: 'nina', name: 'Nina', color: '#FFA982', emoji: '😃' },
+  { id: 'omar', name: 'Omar', color: '#8DB9F5', emoji: '😀' },
+  { id: 'priya', name: 'Priya', color: '#F29BB8', emoji: '🤩' },
+  { id: 'qistina', name: 'Qistina', color: '#91D5B5', emoji: '😌' },
+  { id: 'ravi', name: 'Ravi', color: '#FFD16F', emoji: '😇' },
 ]
 
-const REPLACEMENT_NAMES = [
-  'Echo', 'Mocha', 'Ziggy', 'Pebbles', 'Nimbus', 'Cookie', 'Sprout',
-  'Comet', 'Jelly', 'Pepper', 'Maple', 'Dizzy', 'Bubbles', 'Shadow',
-  'Cocoa', 'Pixel', 'Tango', 'Muffin', 'Rocket', 'Clover',
-]
 const REPLACEMENT_COLORS = [
   '#C9B6F7', '#9FC5F8', '#F4A9C0', '#FFD97D', '#A8DFC1', '#FFB49A',
   '#B9A5E8', '#8FC9E8', '#F5B8D0', '#E8C97D',

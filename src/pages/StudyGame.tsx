@@ -1,10 +1,11 @@
 /* StudyGame — the ONE-SCREEN Bus Boarding Challenge.
 
-   Layout (single continuous screen, no page navigation):
-   ┌ header: title + boarding progress ┐
-   │ left:  MCQ card (3 attempts + hints) │
-   │ right: bus interior (clickable during seat pick) │
-   │ bottom: bus stop queue            │
+   Layout (single continuous screen, no page navigation) — redesigned
+   as an illustrated bus simulation:
+   ┌ top: SeatQuest, stage, journey route, boarding count ┐
+   │ stage: big bus cutaway + bus stop waiting area beside it │
+   │ bottom-left: question / seating-request card            │
+   │ bottom-right: confirm button, selection, progress       │
 
    Flow per rider (fully automatic):
    MCQ correct → empty seats become clickable → pick the seat
@@ -18,11 +19,14 @@ import { useQuizEngine } from '../game/useQuizEngine'
 import { usePuzzleGame } from '../game/usePuzzleGame'
 import { recordGame } from '../game/gameStats'
 import { MockQuestionProvider } from '../game/providers'
-import QuizCard from '../components/game/QuizCard'
-import BusInterior from '../components/game/BusInterior'
+import GameStage from '../components/game/GameStage'
+import JourneyBar from '../components/game/JourneyBar'
+import QuestionCard from '../components/game/QuestionCard'
+import ControlsCard from '../components/game/ControlsCard'
+import { TARGET_PASSENGERS } from '../game/seatMap'
 import CompletionCard from '../components/game/CompletionCard'
-import { Character } from '../components/illustrations/Doodles'
 import './StudyGame.css'
+import '../components/game/game-scene.css'
 
 /* ================= PROVIDER SWITCH ================= */
 const ACTIVE_PROVIDER = new MockQuestionProvider()
@@ -90,7 +94,7 @@ export default function StudyGame() {
     const animating =
       puzzle.passengers.some((p) => p.phase === 'boarding' || p.phase === 'leaving')
     if (!animating) return
-    const t = setTimeout(() => puzzle.settle(), 1300)
+    const t = setTimeout(() => puzzle.settle(), 2400)   // long enough for the walk to the seat
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [puzzle.passengers])
@@ -108,164 +112,41 @@ export default function StudyGame() {
     )
   }
 
-  /* characters lookup for the bus interior */
-  const characterMap: Record<string, { name: string; color: string; emoji: string }> = {}
-  puzzle.passengers.forEach((p) => { characterMap[p.id] = { name: p.name, color: p.color, emoji: p.emoji } })
-  puzzle.waiting.forEach((p) => { characterMap[p.id] = { name: p.name, color: p.color, emoji: p.emoji } })
-
   return (
-    <div className="study container puzzle-screen">
-      {/* ---------- top-center: dot journey tracker ---------- */}
-      <header className="puzzle-header">
-        <div className="journey-tracker" aria-label={`Boarding progress ${puzzle.boarded} of 10`}>
-          {Array.from({ length: 10 }).map((_, i) => (
-            <span
-              key={i}
-              className={`journey-dot ${i < puzzle.boarded ? 'done' : ''} ${i === puzzle.boarded ? 'next' : ''}`}
-            />
-          ))}
-          <span className="journey-count">{puzzle.boarded}/10</span>
-        </div>
-      </header>
+    <div className="sq-game">
+      <div className="sq-frame">
+        <JourneyBar
+          boarded={puzzle.boarded}
+          total={TARGET_PASSENGERS}
+          subjectName={subjectInfo?.name ?? subject}
+          difficulty={difficulty}
+        />
 
-      {/* ---------- middle: bus (left, hero) + bus stop (right) ---------- */}
-      <div className="puzzle-stage">
-        <div className="bus-stage">
-          {/* speech bubble above the bus, like the reference */}
-          <div className="speech-bubble">
-            {puzzle.seatPickActive
-              ? puzzle.request?.text
-              : 'Answer my question to help me board!'}
-            <span className="speech-tail" aria-hidden="true" />
-          </div>
-
-          <div className="bus-hero">
-            <BusInterior
-              bus={puzzle.bus}
-              characters={characterMap}
-              seatPickActive={puzzle.seatPickActive}
-              selection={puzzle.selection}
-              lastBoardedSeat={
-                puzzle.passengers.find((p) => p.phase === 'boarding')?.animatingSeat ?? null
-              }
-              onSelectSeat={puzzle.selectSeat}
-            />
-          </div>
+        {/* the bus + the bus stop are ONE continuous illustrated scene */}
+        <div className="sq-stage-scroll">
+          <GameStage
+            passengers={puzzle.passengers}
+            bus={puzzle.bus}
+            seatPickActive={puzzle.seatPickActive}
+            selection={puzzle.selection}
+            onSelectSeat={puzzle.selectSeat}
+          />
         </div>
 
-        {/* bus stop on the right with a sign pole */}
-        <div className="bus-stop-side">
-          <div className="stop-sign" aria-hidden="true">
-            <span className="stop-sign-icon">🚏</span>
-            <span className="stop-sign-text">BUS<br />STOP</span>
-          </div>
-
-          {/* the rider currently requesting — steps forward at the stop */}
-          {puzzle.current && (
-            <div className="current-rider">
-              <div className="current-rider-char">
-                <Character
-                  size={64}
-                  color={puzzle.current.color}
-                  mood={puzzle.seatPickActive ? 'excited' : 'happy'}
-                />
-                <span className="current-rider-name">{puzzle.current.name}</span>
-              </div>
-              <span className="current-rider-label">answering now</span>
-            </div>
-          )}
-
-          <div className="queue-wrap">
-            <p className="queue-count">
-              {puzzle.waiting.length} waiting
-            </p>
-            <div className="queue-grid">
-              {puzzle.waiting.map((p, i) => (
-                <div
-                  key={p.id}
-                  className={`queue-char ${i < 10 ? 'original' : 'replacement'}`}
-                  style={{ animationDelay: `${(i % 4) * 0.35}s` }}
-                >
-                  <Character size={40} color={p.color} mood="happy" />
-                  <span className="waiting-name">{p.name}</span>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="sq-bottom">
+          <QuestionCard quiz={quiz} puzzle={puzzle} />
+          <ControlsCard
+            seatPickActive={puzzle.seatPickActive}
+            selection={puzzle.selection}
+            lastAnswer={quiz.lastAnswer}
+            boarded={puzzle.boarded}
+            total={TARGET_PASSENGERS}
+            waiting={puzzle.waiting.length}
+            correct={quiz.stats.correctFirstTry + quiz.stats.correctLaterTry}
+            wrongAttempts={quiz.stats.wrongAttempts}
+            onConfirm={puzzle.confirmSeat}
+          />
         </div>
-      </div>
-
-      {/* ---------- bottom-left: dialogue card + notebook ---------- */}
-      <div className="puzzle-bottom">
-        <div className="puzzle-left">
-          {/* seat-pick: dialogue card with checkbox rows (reference style) */}
-          {puzzle.seatPickActive && puzzle.request && (
-            <section className="request-card">
-              <h3 className="request-name">
-                {puzzle.current?.name}
-                <span className="request-tag">{puzzle.current?.isOriginal ? 'student' : 'new'}</span>
-              </h3>
-              <ul className="request-list">
-                <li className="request-item checked">
-                  <span className="request-checkbox" aria-hidden="true">{puzzle.selection ? '☑' : '☐'}</span>
-                  {puzzle.selection
-                    ? `Seat ${puzzle.selection} selected`
-                    : puzzle.request.text}
-                </li>
-                <li className="request-item muted">
-                  <span className="request-checkbox" aria-hidden="true">☐</span>
-                  {puzzle.request.hint}
-                </li>
-              </ul>
-              {puzzle.seatFeedback && (
-                <div className={`quiz-feedback ${puzzle.seatFeedback.correct ? 'good' : 'oops'}`}>
-                  <p>{puzzle.seatFeedback.message}</p>
-                </div>
-              )}
-              {puzzle.selection && (
-                <button type="button" className="btn btn-violet" onClick={puzzle.confirmSeat}>
-                  Confirm seat {puzzle.selection} →
-                </button>
-              )}
-            </section>
-          )}
-
-          {/* MCQ quiz card (3 attempts + hints) */}
-          {puzzle.current && quiz.question && quiz.phase !== 'resolved' && (
-            <QuizCard
-              question={quiz.question}
-              phase={quiz.phase}
-              attempts={quiz.attempts}
-              remainingAttempts={quiz.remainingAttempts}
-              maxAttempts={quiz.maxAttempts}
-              lastAnswer={quiz.lastAnswer}
-              wasCorrect={quiz.wasCorrect}
-              hintsUsed={quiz.hintsUsed}
-              riderName={puzzle.current.name}
-              riderSeat={null}
-              onAnswer={quiz.answer}
-              onAcknowledge={quiz.acknowledge}
-              onNextQuestion={quiz.loadNextQuestion}
-            />
-          )}
-
-          {/* quiz feedback (correct→pick seat / wrong→leaving) */}
-          {puzzle.quizFeedback && !puzzle.seatPickActive && (
-            <div className={`quiz-feedback sticker ${puzzle.quizFeedback.correct ? 'good' : 'oops'}`}>
-              <p>{puzzle.quizFeedback.message}</p>
-            </div>
-          )}
-        </div>
-
-        {/* bottom-right: notebook-style scoreboard */}
-        <aside className="notebook-card">
-          <div className="notebook-spiral" aria-hidden="true" />
-          <p className="notebook-title">Trip notes</p>
-          <p className="notebook-line"><span>🚌 Boarded</span><strong>{puzzle.boarded}/10</strong></p>
-          <p className="notebook-line"><span>🚏 Queue</span><strong>{puzzle.waiting.length}</strong></p>
-          <p className="notebook-line"><span>✅ Correct</span><strong>{quiz.stats.correctFirstTry + quiz.stats.correctLaterTry}</strong></p>
-          <p className="notebook-line"><span>✏️ Attempts</span><strong>{quiz.stats.wrongAttempts}</strong></p>
-        </aside>
       </div>
     </div>
   )

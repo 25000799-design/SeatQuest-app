@@ -1,79 +1,93 @@
 /* ============================================================
    seatMap — the static bus interior layout.
 
-   Top-down view, front of the bus on the LEFT (like climbing in
-   from the right side). 16 seats in a realistic arrangement:
-   double bench rows, a 4-seat facing lounge at the back, single
-   seats by the driver, and a rear middle seat.
+   Top-down cutaway, the bus FACES RIGHT: the driver and the
+   entrance door are at the front (right), the rear lounge is at
+   the left. 16 seats in a varied arrangement:
 
-   Every seat has a unique id, grid position, orientation and
-   type — the puzzle generator uses these relationships.
+     • a 3-seat rear bench
+     • two pairs of seats FACING each other (rear lounge, with tables)
+     • four forward-facing DOUBLE seats (window + aisle side by side)
+     • a single seat behind the driver
+
+   Every seat has a unique id, a position (x/y in % of the bus
+   interior), an orientation and a type. The puzzle generator uses
+   the pair lists below, so questions always match the real layout.
    ============================================================ */
 
-export type Orientation = 'forward' | 'backward' | 'left' | 'right'
+export type Orientation = 'forward' | 'backward'
 
-export type SeatType =
-  | 'single'
-  | 'double'
-  | 'facing'
-  | 'window'
-  | 'aisle'
-  | 'front'
-  | 'back'
-  | 'middle'
+/** how the seat is built into the bus */
+export type SeatKind = 'single' | 'bench' | 'double' | 'facing'
 
 export interface BusSeat {
   id: string                  // 'S1'...'S16'
-  row: number                 // grid row (0 = top of the rendered bus)
-  col: number                 // grid column (0 = front of the bus)
-  orientation: Orientation    // direction the seat faces
+  x: number                   // % along the bus (0 = rear, 100 = front)
+  y: number                   // % across the bus (0 = top wall, 100 = bottom wall)
+  orientation: Orientation    // forward = faces the front of the bus (right)
+  kind: SeatKind
   isWindow: boolean
   isAisle: boolean
-  isFront: boolean            // front section (driver area)
-  isBack: boolean             // back section (last rows)
-  kind: 'single' | 'double' | 'facing-lounge'
+  isFront: boolean            // front section (behind the driver / by the door)
+  isBack: boolean             // back section (rear bench + lounge)
 }
 
+const seat = (
+  id: string, x: number, y: number, orientation: Orientation, kind: SeatKind,
+  isWindow: boolean,
+): BusSeat => ({
+  id, x, y, orientation, kind,
+  isWindow,
+  isAisle: !isWindow,
+  isFront: x >= 55,
+  isBack: x <= 34,
+})
+
 export const BUS_SEATS: BusSeat[] = [
-  /* --- front section: driver area, 2 singles behind the driver --- */
-  { id: 'S1',  row: 0, col: 1, orientation: 'forward', isWindow: false, isAisle: false, isFront: true,  isBack: false, kind: 'single' },
-  { id: 'S2',  row: 2, col: 1, orientation: 'forward', isWindow: true,  isAisle: false, isFront: true,  isBack: false, kind: 'single' },
+  /* rear bench (back) */
+  seat('S1',  6, 14, 'forward',  'bench',  true),
+  seat('S2',  6, 50, 'forward',  'bench',  false),
+  seat('S3',  6, 86, 'forward',  'bench',  true),
 
-  /* --- middle section: 5 double-bench rows (window + aisle pairs) --- */
-  { id: 'S3',  row: 0, col: 3, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S4',  row: 0, col: 4, orientation: 'forward', isWindow: false, isAisle: true,  isFront: false, isBack: false, kind: 'double' },
-  { id: 'S5',  row: 2, col: 3, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S6',  row: 2, col: 4, orientation: 'forward', isWindow: false, isAisle: true,  isFront: false, isBack: false, kind: 'double' },
-  { id: 'S7',  row: 0, col: 6, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S8',  row: 0, col: 7, orientation: 'forward', isWindow: false, isAisle: true,  isFront: false, isBack: false, kind: 'double' },
-  { id: 'S9',  row: 2, col: 6, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S10', row: 2, col: 7, orientation: 'forward', isWindow: false, isAisle: true,  isFront: false, isBack: false, kind: 'double' },
-  { id: 'S11', row: 0, col: 9, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S12', row: 0, col: 10, orientation: 'forward', isWindow: false, isAisle: true, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S13', row: 2, col: 9, orientation: 'forward', isWindow: true,  isAisle: false, isFront: false, isBack: false, kind: 'double' },
-  { id: 'S14', row: 2, col: 10, orientation: 'forward', isWindow: false, isAisle: true, isFront: false, isBack: false, kind: 'double' },
+  /* rear lounge: two pairs facing each other across a table */
+  seat('S4', 17, 14, 'forward',  'facing', true),
+  seat('S5', 29, 14, 'backward', 'facing', true),
+  seat('S6', 17, 86, 'forward',  'facing', true),
+  seat('S7', 29, 86, 'backward', 'facing', true),
 
-  /* --- back section: middle single + 4-seat facing lounge --- */
-  { id: 'S15', row: 1, col: 12, orientation: 'forward', isWindow: false, isAisle: true,  isFront: false, isBack: true, kind: 'single' },
-  { id: 'S16', row: 1, col: 13, orientation: 'backward', isWindow: true,  isAisle: false, isFront: false, isBack: true, kind: 'facing-lounge' },
+  /* middle: forward-facing double seats (window + aisle) */
+  seat('S8',  44, 14, 'forward', 'double', true),
+  seat('S9',  44, 32.5, 'forward', 'double', false),
+  seat('S12', 44, 67.5, 'forward', 'double', false),
+  seat('S13', 44, 86, 'forward', 'double', true),
+
+  /* front: double seats + a single behind the driver */
+  seat('S10', 62, 14, 'forward', 'double', true),
+  seat('S11', 62, 32.5, 'forward', 'double', false),
+  seat('S14', 62, 67.5, 'forward', 'double', false),
+  seat('S15', 62, 86, 'forward', 'double', true),
+  seat('S16', 79, 14, 'forward', 'single', true),
 ]
 
-/* seats that directly neighbour each other (beside, same row, adjacent col) */
+/** where the entrance door and the aisle sit (same % system) — used by walk animations */
+export const DOOR_X = 88
+export const AISLE_Y = 50
+
+/* seats that directly neighbour each other on the same bench */
 export const BESIDE_PAIRS: [string, string][] = [
-  ['S3', 'S4'], ['S5', 'S6'], ['S7', 'S8'], ['S9', 'S10'], ['S11', 'S12'], ['S13', 'S14'],
+  ['S1', 'S2'], ['S2', 'S3'],
+  ['S8', 'S9'], ['S10', 'S11'], ['S12', 'S13'], ['S14', 'S15'],
 ]
 
-/* facing pairs: lounge seat S16 faces S15; and lounge rows face each other */
+/* seats that face each other across a table */
 export const FACING_PAIRS: [string, string][] = [
-  ['S15', 'S16'],
+  ['S4', 'S5'], ['S6', 'S7'],
 ]
 
-/* seat directly behind another (same col band, next row down) */
+/* [seat in front, seat directly behind it] — both forward-facing, same row */
 export const BEHIND_PAIRS: [string, string][] = [
-  ['S1', 'S2'],   // S2 is behind S1
-  ['S3', 'S5'], ['S4', 'S6'], ['S5', 'S7'], ['S6', 'S8'],
-  ['S7', 'S9'], ['S8', 'S10'], ['S9', 'S11'], ['S10', 'S12'],
-  ['S11', 'S13'], ['S12', 'S14'],
+  ['S16', 'S10'], ['S10', 'S8'], ['S11', 'S9'], ['S14', 'S12'], ['S15', 'S13'],
+  ['S4', 'S1'], ['S6', 'S3'],
 ]
 
 export const seatById = (id: string): BusSeat =>
@@ -104,10 +118,20 @@ export function seatsFacing(id: string): string[] {
   return out
 }
 
+/** the seat(s) directly behind `id` */
 export function seatsBehind(id: string): string[] {
   const out: string[] = []
   for (const [front, behind] of BEHIND_PAIRS) {
     if (front === id) out.push(behind)
+  }
+  return out
+}
+
+/** the seat(s) that `id` sits directly behind */
+export function seatsInFrontOf(id: string): string[] {
+  const out: string[] = []
+  for (const [front, behind] of BEHIND_PAIRS) {
+    if (behind === id) out.push(front)
   }
   return out
 }
