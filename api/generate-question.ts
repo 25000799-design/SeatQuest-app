@@ -151,6 +151,10 @@ export default async function handler(request: Request): Promise<Response> {
         'Hints must gradually guide the student: hint 1 subtle, hint 2 more direction, hint 3 specific but never states the answer directly.',
         'The explanation must clearly teach why the correct answer is correct (and why the others are wrong if useful).',
         'Write in clear, friendly English suitable for a 16-17 year old student.',
+        'Keep every question, option, hint and explanation easy to comprehend: short sentences, everyday words, and one idea per sentence.',
+        'Avoid complicated symbols and notation. Do NOT use arrows (->), math symbols like ∴ ≈ ≤ ≥ ∆ ∑ √, or nested formulas. Spell things out in words instead, e.g. write "decreases by half", "approximately", "less than or equal to".',
+        'Only use simple symbols a student sees in normal sentences: basic numbers, % for percentages, degrees Celsius, and cm/kg/s style units. If a chemical or physics formula is needed, write it simply on one line (e.g. H2O, E = m x c squared) or describe it in words.',
+        'Each option must be a short, self-contained phrase or sentence that is easy to read at a glance.',
       ]
         .filter(Boolean)
         .join(' '),
