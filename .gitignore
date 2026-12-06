@@ -26,4 +26,5 @@ tsconfig.tsbuildinfo
 # Java backend build artifacts and runtime data
 server/src/**/*.class
 server/src/data/users.txt
+server/src/out/
 server/src/data/records.txt
