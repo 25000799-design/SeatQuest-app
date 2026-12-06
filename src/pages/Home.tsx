@@ -8,7 +8,7 @@ import { subjects } from '../data/mockData'
 import './Home.css'
 
 const steps = [
-  { number: '01', title: 'Pick a subject', text: 'Choose what you want to learn today — maths, science, English and more.', color: 'var(--pink-soft)' },
+  { number: '01', title: 'Pick a subject', text: 'Choose what you want to learn today — Mathematics, Biology, Chemistry, Physics or History.', color: 'var(--pink-soft)' },
   { number: '02', title: 'Answer questions', text: 'The bus asks you fun questions. Every correct answer fills a seat!', color: 'var(--blue-soft)' },
   { number: '03', title: 'Fill the bus', text: 'Collect riders, grow your streak and watch your progress bloom.', color: 'var(--yellow-soft)' },
 ]
