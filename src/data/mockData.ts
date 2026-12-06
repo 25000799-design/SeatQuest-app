@@ -1,7 +1,7 @@
 /* ============================================================
    Mock data — all the FAKE sample content for SeatQuest.
    Nothing here is real yet: no database, no AI, no accounts.
-   When we add Supabase + OpenAI later, this file gets replaced.
+   The Java backend's AI factory generates fresh questions at runtime.
    ============================================================ */
 
 export interface Subject {

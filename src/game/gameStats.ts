@@ -11,7 +11,8 @@
    fire-and-forget: it never blocks or breaks the game.
    ============================================================ */
 
-/** the logged-in student id, set by AuthContext (for server sync) */
+import { apiUrl } from '../lib/apiBase'
+
 let currentStudentId: string | null = null
 export function setStudentId(id: string | null) {
   currentStudentId = id
@@ -19,7 +20,7 @@ export function setStudentId(id: string | null) {
 
 function mirrorToServer(record: GameRecord) {
   if (!currentStudentId) return
-  fetch('/api/records', {
+  fetch(apiUrl('/api/records'), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({

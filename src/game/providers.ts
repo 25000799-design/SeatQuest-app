@@ -9,6 +9,7 @@
    ============================================================ */
 import { mockQuestions } from './mockQuestions'
 import type { Question, QuestionProvider } from './types'
+import { apiUrl } from '../lib/apiBase'
 
 /* ---------- hint guarantee ----------
    Every question handed to the quiz engine must have exactly 3
@@ -49,7 +50,7 @@ export class GeminiQuestionProvider implements QuestionProvider {
     excludeIds: string[]
   }): Promise<Question> {
     try {
-      const fetched = await fetch('/api/generate-question', {
+      const fetched = await fetch(apiUrl('/api/generate-question'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -102,7 +103,7 @@ export class JavaQuestionProvider implements QuestionProvider {
     let res: Response
     let json: Record<string, unknown>
     try {
-      res = await fetch(`/api/question?${qs.toString()}`)
+      res = await fetch(apiUrl(`/api/question?${qs.toString()}`))
       // the backend may be down and return an HTML error page — treat
       // any non-JSON body the same as "server down" → local bank
       json = (await res.json()) as Record<string, unknown>

@@ -20,6 +20,7 @@ import { seatMatchesRequest, generateRequest, buildRequestFromType } from './puz
 import type { RequestType } from './puzzleLogic'
 import type { SeatRequestPuzzle } from './puzzleLogic'
 import { REPLACEMENT_NAMES } from './students'
+import { apiUrl } from '../lib/apiBase'
 
 export type PassengerPhase = 'waiting' | 'current' | 'boarding' | 'seated' | 'leaving'
 
@@ -149,7 +150,7 @@ export function usePuzzleGame() {
 
   useEffect(() => {
     let cancelled = false
-    fetch('/api/generate-preferences', { method: 'POST' })
+    fetch(apiUrl('/api/generate-preferences'), { method: 'POST' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((data: { characterIds: string[]; preferences: string[] }) => {
         if (cancelled || !data?.characterIds || !data?.preferences) return
@@ -287,7 +288,7 @@ export function usePuzzleGame() {
     replacementCounter = 0
     setState(freshState())
     /* new session → fetch fresh AI preferences (best effort, falls back silently) */
-    fetch('/api/generate-preferences', { method: 'POST' })
+    fetch(apiUrl('/api/generate-preferences'), { method: 'POST' })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((data: { characterIds: string[]; preferences: string[] }) => {
         if (!data?.characterIds || !data?.preferences) return

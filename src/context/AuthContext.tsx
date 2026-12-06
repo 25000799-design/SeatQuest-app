@@ -18,6 +18,7 @@
    ============================================================ */
 import { createContext, useContext, useEffect, useState } from 'react'
 import { setStudentId } from '../game/gameStats'
+import { apiUrl } from '../lib/apiBase'
 
 interface AuthResult {
   error: string | null
@@ -62,7 +63,7 @@ function storeUser(u: AuthUser | null) {
 /** call the Java backend; returns [data, error] */
 async function api(path: string, body: Record<string, string>): Promise<{ data: Record<string, unknown> | null; error: string | null }> {
   try {
-    const res = await fetch(path, {
+    const res = await fetch(apiUrl(path), {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
