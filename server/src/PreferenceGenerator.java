@@ -35,7 +35,8 @@ public class PreferenceGenerator {
             "mai", "leo", "zara", "sam", "adli", "nina", "omar", "priya", "qistina", "ravi"
     };
 
-    /* the only preference types the frontend understands */
+    /* the only preference types the frontend understands
+       (beside:<id> entries are validated separately in isValidType) */
     private static final String[] VALID_TYPES = {
             "any", "window", "aisle", "front", "back",
             "window-front", "back-window", "back-aisle", "window-away",
@@ -96,10 +97,13 @@ public class PreferenceGenerator {
         p.append("- S16 is a single window seat at the FRONT, right behind the driver.\n");
         p.append("10 characters are boarding: mai, leo, zara, sam, adli, nina, omar, priya, qistina, ravi.\n\n");
         p.append("Assign ONE seating preference to EACH character. Use ONLY these types:\n");
-        p.append("\"any\", \"window\", \"aisle\", \"front\", \"back\", \"window-front\", \"back-window\", \"back-aisle\", \"window-away\", \"beside\", \"behind\", \"facing\"\n\n");
+        p.append("\"any\", \"window\", \"aisle\", \"front\", \"back\", \"window-front\", \"back-window\", \"back-aisle\", \"window-away\", \"beside\", \"behind\", \"facing\"\n");
+        p.append("PLUS the special type \"beside:<id>\" — the character wants to sit NEXT TO a specific friend. Example: \"beside:leo\" means that character insists on sitting in a seat adjacent to Leo's seat. Adjacent (beside) seat pairs on this bus are: S1-S2, S2-S3, S8-S9, S10-S11, S12-S13, S14-S15.\n\n");
         p.append("Rules:\n");
-        p.append("- Give each character a personality-plausible preference (e.g. a nervous rider wants front; a social rider wants beside/facing; a daydreamer wants window).\n");
-        p.append("- \"beside\", \"behind\" and \"facing\" only make sense once others are seated - assign them to at most 3 characters.\n");
+        p.append("- Give each character a personality-plausible preference (e.g. a nervous rider wants front; a daydreamer wants window).\n");
+        p.append("- AT LEAST 2 characters MUST use the \"beside:<id>\" sit-with-friend type. Best friends board together: pair them up, e.g. if priya gets \"beside:qistina\" then qistina should get \"beside:priya\" so they can sit next to each other in one adjacent pair. A character may NOT use beside: with their own id.\n");
+        p.append("- SAFETY: because sit-with-friend characters must sit in ONE adjacent pair, give EVERY OTHER character a positional type (any/window/aisle/front/back/window-front/back-window/back-aisle/window-away) so the remaining 8 characters can fill the remaining seats freely. Do NOT combine sit-with pairs with other strict relational types.\n");
+        p.append("- \"beside\", \"behind\" and \"facing\" (the generic ones) only make sense once others are seated - assign them to at most 2 characters.\n");
         p.append("- CRITICAL: the 10 preferences TOGETHER must be satisfiable - there must exist at least one way to seat all 10 characters so that every preference holds. Check this before replying.\n");
         p.append("- Make the assignment DIFFERENT between game sessions (session ").append(sessionId).append(") - be creative, avoid always giving the same character the same preference.\n\n");
         p.append("Reply with ONLY this JSON - no markdown fences, no extra text:\n");
@@ -178,10 +182,19 @@ public class PreferenceGenerator {
     }
 
     private static boolean isValidType(String t) {
+        if (besideTarget(t) != null) return true; // beside:<id> form
         for (String v : VALID_TYPES) {
             if (v.equals(t)) return true;
         }
         return false;
+    }
+
+    /** the friend id inside a "beside:<id>" preference, null when not that form */
+    static String besideTarget(String t) {
+        if (t == null || !t.startsWith("beside:")) return null;
+        String id = t.substring("beside:".length()).trim();
+        if (contains(CHARACTER_IDS, id)) return id;
+        return null;
     }
 
     /* ---------- joint solvability solver (backtracking) ---------- */
@@ -199,7 +212,7 @@ public class PreferenceGenerator {
      * treat it as "unknown" and use the deterministic fallback.
      */
     int solveArrangement(String[] types) {
-        return solveWithBudget(types, 2_000_000);
+        return solveWithBudget(types, 20_000_000);
     }
 
     /** testable variant: run the search with an explicit node budget */
@@ -299,6 +312,17 @@ public class PreferenceGenerator {
 
     /** does `type` hold for a character sitting in `seat`, given the FINAL arrangement? */
     private boolean satisfiesInArrangement(String type, String seat, String[] assignment) {
+        /* beside:<id> — the NAMED friend must occupy an ADJACENT seat */
+        String friend = besideTarget(type);
+        if (friend != null) {
+            int friendIdx = characterIndex(friend);
+            if (friendIdx < 0) return false;
+            String friendSeat = assignment[friendIdx];
+            if (friendSeat == null) return false;
+            String[] partners = pairPartners(BESIDE_PAIRS, seat);
+            return contains(partners, friendSeat);
+        }
+
         boolean isWindow = contains(WINDOW_SEATS, seat);
         boolean isFront = contains(FRONT_SEATS, seat);
         boolean isBack = contains(BACK_SEATS, seat);
@@ -325,7 +349,8 @@ public class PreferenceGenerator {
 
     /** cheap pruning: positional part of a preference, no relational check */
     private boolean positionalOk(String type, String seat) {
-        if ("beside".equals(type) || "facing".equals(type) || "behind".equals(type)) {
+        if ("beside".equals(type) || "facing".equals(type) || "behind".equals(type)
+                || besideTarget(type) != null) {
             return true; // relational — decided in the final verification
         }
         return satisfiesInArrangement(type, seat, new String[CHARACTER_IDS.length]);
@@ -363,5 +388,13 @@ public class PreferenceGenerator {
             if (s.equals(value)) return true;
         }
         return false;
+    }
+
+    /** index of a character id inside CHARACTER_IDS, -1 when unknown */
+    private static int characterIndex(String id) {
+        for (int i = 0; i < CHARACTER_IDS.length; i++) {
+            if (CHARACTER_IDS[i].equals(id)) return i;
+        }
+        return -1;
     }
 }

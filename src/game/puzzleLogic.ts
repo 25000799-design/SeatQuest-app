@@ -11,11 +11,12 @@ import {
   FRONT_SEATS,
   BACK_SEATS,
   WINDOW_SEATS,
-  AISLE_SEATS,
-  seatsBeside,
-  seatsBehind,
-  seatsFacing,
-} from './seatMap'
+   AISLE_SEATS,
+   seatsBeside,
+   seatsBehind,
+   seatsFacing,
+ } from './seatMap'
+ import { ORIGINAL_LOOKS } from './students'
 
 export type RequestType =
   | 'any'
@@ -30,6 +31,7 @@ export type RequestType =
   | 'beside'
   | 'behind'
   | 'facing'
+  | `beside:${string}`
 
 export interface SeatRequestPuzzle {
   id: string
@@ -168,6 +170,14 @@ export function generateRequest(bus: BusState, boardedCount: number): SeatReques
 
 /** does this request type have at least one valid empty seat right now? */
 export function isTypeStillSatisfiable(type: RequestType, bus: BusState): boolean {
+  const friend = besideTargetId(type)
+  if (friend) {
+    // sit-with-friend: the friend must already occupy a seat that has
+    // at least one empty adjacent seat
+    const friendSeat = Object.entries(bus).find(([, occupant]) => occupant === friend)?.[0]
+    if (!friendSeat) return false
+    return seatsBeside(friendSeat).some((s) => !bus[s])
+  }
   const d = DEFS.find((def) => def.type === type)
   if (!d) return false
   const isFree = (id: string) => !bus[id]
@@ -177,12 +187,40 @@ export function isTypeStillSatisfiable(type: RequestType, bus: BusState): boolea
   return validSeats.length > 0
 }
 
+/** the friend id inside a "beside:<id>" request type, null otherwise */
+export function besideTargetId(type: RequestType): string | null {
+  if (!type.startsWith('beside:')) return null
+  return type.slice('beside:'.length).trim()
+}
+
+/** the passenger display name for a character id (falls back to the id) */
+function friendDisplayName(id: string): string {
+  return ORIGINAL_LOOKS[id]?.name ?? id.charAt(0).toUpperCase() + id.slice(1)
+}
+
 /** build a request of an EXACT type (AI preference), or null if unsatisfiable */
 export function buildRequestFromType(
   type: RequestType,
   bus: BusState,
   boardedCount: number,
 ): SeatRequestPuzzle | null {
+  const friend = besideTargetId(type)
+  if (friend) {
+    // sit-with-friend: valid seats are the empty seats adjacent to the
+    // friend's current seat — unsatisfiable until the friend boards
+    const friendSeat = Object.entries(bus).find(([, occupant]) => occupant === friend)?.[0]
+    if (!friendSeat) return null
+    const validSeats = seatsBeside(friendSeat).filter((s) => !bus[s])
+    if (validSeats.length === 0) return null
+    const name = friendDisplayName(friend)
+    return {
+      id: `req-beside-${friend}-${Date.now()}`,
+      type,
+      text: `I want to sit with ${name}! Any seat right beside them is perfect.`,
+      hint: `Pick an empty seat directly next to where ${name} is sitting.`,
+      validSeats,
+    }
+  }
   const d = DEFS.find((def) => def.type === type)
   if (!d || boardedCount < UNLOCK_AT[d.type]) return null
   const isFree = (id: string) => !bus[id]

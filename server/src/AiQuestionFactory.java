@@ -70,6 +70,13 @@ public class AiQuestionFactory {
         StringBuilder p = new StringBuilder();
         p.append("You write multiple-choice questions for SeatQuest, a study game for Malaysian students preparing for SPM exams.\n");
         p.append("Write ONE question for the subject \"").append(subjectGuide(subject)).append("\".\n");
+        p.append("STRICT SYLLABUS RULE: the question must be based ONLY on the SPM (Sijil Pelajaran Malaysia) syllabus, Form 4 or Form 5, Malaysian secondary school curriculum (KSSM). Do NOT use university-level content, topics from other curricula, or anything outside the Form 4/5 SPM syllabus.\n");
+        boolean isHistory = "history".equals(subject);
+        if (isHistory) {
+            p.append("LANGUAGE RULE: This is Sejarah. Write the ENTIRE question, ALL FOUR options, ALL THREE hints, the explanation AND the correct answer in BAHASA MELAYU (proper formal BM used in the SPM Sejarah exam, e.g. use terms like \"Perlembagaan\", \"dasar\", \"sekatan\"). Do NOT use English anywhere in the visible content.\n");
+        } else {
+            p.append("LANGUAGE RULE: Write the question, options, hints, explanation and correct answer in ENGLISH.\n");
+        }
         p.append("The difficulty is \"").append(difficulty).append("\". Requirements: ").append(difficultyGuide(difficulty)).append("\n");
         p.append("The question, options and explanation must match that difficulty level.\n");
 
@@ -89,7 +96,11 @@ public class AiQuestionFactory {
         p.append("- hint 2: a more specific clue that narrows down the possible answer.\n");
         p.append("- hint 3: a strong clue that guides the player WITHOUT directly revealing the answer whenever possible.\n");
         p.append("The explanation must clearly teach why the correct answer is correct and why the others are wrong.\n");
-        p.append("Write in clear, friendly English suitable for a 16-17 year old student.\n");
+        if (isHistory) {
+            p.append("Write in clear, formal Bahasa Melayu suitable for a 16-17 year old SPM Sejarah student.\n");
+        } else {
+            p.append("Write in clear, friendly English suitable for a 16-17 year old student.\n");
+        }
         p.append("CRITICAL: the \"correctAnswer\" value must be EXACTLY one of the four option strings, copied character for character.\n");
         p.append("Reply with ONLY this JSON — no markdown fences, no extra text:\n");
         p.append("{\"question\": \"...\", \"options\": [\"A\",\"B\",\"C\",\"D\"], \"correctAnswer\": \"...\", ");
