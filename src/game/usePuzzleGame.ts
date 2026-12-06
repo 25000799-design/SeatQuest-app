@@ -16,7 +16,7 @@
    ============================================================ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BUS_SEATS, TARGET_PASSENGERS, seatById } from './seatMap'
-import { seatMatchesRequest, generateRequest, isTypeStillSatisfiable, buildRequestFromType } from './puzzleLogic'
+import { seatMatchesRequest, generateRequest, buildRequestFromType } from './puzzleLogic'
 import type { RequestType } from './puzzleLogic'
 import type { SeatRequestPuzzle } from './puzzleLogic'
 import { REPLACEMENT_NAMES } from './students'
@@ -113,14 +113,15 @@ function beginTurn(s: PuzzleState, aiPreferences: Record<string, string> | null)
   const passengers = s.passengers.map((x) =>
     x.id === p.id ? { ...x, phase: 'current' as PassengerPhase } : x,
   )
-  /* AI preference takes priority when this character has one and the
-     request is still satisfiable on the current bus; otherwise the
-     deterministic generator picks a suitable random request. */
+  /* AI preference takes priority when this character has one AND a
+     request can actually be built for the current bus state (buildRequest
+     enforces both seat availability and the unlock ramp). If it returns
+     null for ANY reason — missing, invalid, unsatisfiable, locked — the
+     deterministic generator supplies a valid request instead, so the
+     request is never null and the UI never shows "undefined". */
   const prefType = aiPreferences?.[p.id] as RequestType | undefined
-  const request =
-    prefType && isTypeStillSatisfiable(prefType, s.bus)
-      ? buildRequestFromType(prefType, s.bus, s.boarded)
-      : generateRequest(s.bus, s.boarded)
+  const prefRequest = prefType ? buildRequestFromType(prefType, s.bus, s.boarded) : null
+  const request = prefRequest ?? generateRequest(s.bus, s.boarded)
   return {
     ...s,
     passengers,
@@ -179,12 +180,15 @@ export function usePuzzleGame() {
       if (!current) return s
 
       if (quizCorrect) {
+        /* the request is guaranteed non-null by beginTurn's fallback,
+           but guard anyway — never print "undefined" to the player */
+        const prefText = s.request?.text ?? 'a seat of their choice'
         return {
           ...s,
           seatPickActive: true,
           quizFeedback: {
             correct: true,
-            message: `✅ Correct! Now pick a seat for ${current.name}: ${s.request?.text}`,
+            message: `✅ Correct! Now pick a seat for ${current.name}: ${prefText}`,
           },
         }
       }
