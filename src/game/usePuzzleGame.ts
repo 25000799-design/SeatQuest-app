@@ -14,9 +14,10 @@
    first; wrong MCQs send the passenger away and a replacement
    joins the END of the queue. Bus departs at exactly 10/10.
    ============================================================ */
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { BUS_SEATS, TARGET_PASSENGERS, seatById } from './seatMap'
-import { seatMatchesRequest, generateRequest } from './puzzleLogic'
+import { seatMatchesRequest, generateRequest, isTypeStillSatisfiable, buildRequestFromType } from './puzzleLogic'
+import type { RequestType } from './puzzleLogic'
 import type { SeatRequestPuzzle } from './puzzleLogic'
 import { REPLACEMENT_NAMES } from './students'
 
@@ -106,13 +107,20 @@ function nextEligible(passengers: Passenger[]): Passenger | null {
   return passengers.find((p) => !p.isOriginal && p.phase === 'waiting') ?? null
 }
 
-function beginTurn(s: PuzzleState): PuzzleState {
+function beginTurn(s: PuzzleState, aiPreferences: Record<string, string> | null): PuzzleState {
   const p = nextEligible(s.passengers)
   if (!p) return s
   const passengers = s.passengers.map((x) =>
     x.id === p.id ? { ...x, phase: 'current' as PassengerPhase } : x,
   )
-  const request = generateRequest(s.bus, s.boarded)
+  /* AI preference takes priority when this character has one and the
+     request is still satisfiable on the current bus; otherwise the
+     deterministic generator picks a suitable random request. */
+  const prefType = aiPreferences?.[p.id] as RequestType | undefined
+  const request =
+    prefType && isTypeStillSatisfiable(prefType, s.bus)
+      ? buildRequestFromType(prefType, s.bus, s.boarded)
+      : generateRequest(s.bus, s.boarded)
   return {
     ...s,
     passengers,
@@ -129,9 +137,38 @@ export function usePuzzleGame() {
   const stateRef = useRef(state)
   stateRef.current = state
 
+  /* ---------- AI session preferences (Gemini, via the Java backend) ----------
+     Fetched once per session. Each entry maps a character id to a
+     RequestType; when that character's turn comes, their OWN
+     preference drives the seat request instead of a random one.
+     Any failure leaves aiPreferences null → deterministic flow. */
+  const [aiPreferences, setAiPreferences] = useState<Record<string, string> | null>(null)
+  const aiRef = useRef(aiPreferences)
+  aiRef.current = aiPreferences
+
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/generate-preferences', { method: 'POST' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { characterIds: string[]; preferences: string[] }) => {
+        if (cancelled || !data?.characterIds || !data?.preferences) return
+        const map: Record<string, string> = {}
+        data.characterIds.forEach((id: string, i: number) => {
+          map[id] = data.preferences[i]
+        })
+        setAiPreferences(map)
+      })
+      .catch(() => {
+        // AI preferences unavailable → deterministic requests remain in charge
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
   /** the first passenger steps forward */
   const start = useCallback(() => {
-    setState((s) => (s.request || s.passengers.some((p) => p.phase === 'current') ? s : beginTurn(s)))
+    setState((s) => (s.request || s.passengers.some((p) => p.phase === 'current') ? s : beginTurn(s, aiRef.current)))
   }, [])
 
   /* ---------- MCQ answer result (wired to the quiz engine) ---------- */
@@ -238,13 +275,27 @@ export function usePuzzleGame() {
       if (s.boarded >= TARGET_PASSENGERS) {
         return { ...s, passengers, departing: true, request: null, quizFeedback: null, seatFeedback: null }
       }
-      return beginTurn({ ...s, passengers, quizFeedback: null, seatFeedback: null })
+      return beginTurn({ ...s, passengers, quizFeedback: null, seatFeedback: null }, aiRef.current)
     })
   }, [])
 
   const restart = useCallback(() => {
     replacementCounter = 0
     setState(freshState())
+    /* new session → fetch fresh AI preferences (best effort, falls back silently) */
+    fetch('/api/generate-preferences', { method: 'POST' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { characterIds: string[]; preferences: string[] }) => {
+        if (!data?.characterIds || !data?.preferences) return
+        const map: Record<string, string> = {}
+        data.characterIds.forEach((id: string, i: number) => {
+          map[id] = data.preferences[i]
+        })
+        setAiPreferences(map)
+      })
+      .catch(() => {
+        // keep the previous (or null) preferences — deterministic flow still works
+      })
   }, [])
 
   return {
@@ -252,6 +303,7 @@ export function usePuzzleGame() {
     current: state.passengers.find((p) => p.phase === 'current') ?? null,
     waiting: state.passengers.filter((p) => p.phase === 'waiting'),
     seatedIds: state.passengers.filter((p) => p.phase === 'seated' || p.phase === 'boarding').map((p) => p.id),
+    aiPreferences,
     start,
     quizResolved,
     selectSeat,
