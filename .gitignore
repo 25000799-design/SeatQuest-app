@@ -28,3 +28,6 @@ server/src/**/*.class
 server/src/data/users.txt
 server/src/out/
 server/src/data/records.txt
+
+# Local-only presentation material
+VIDEO_SCRIPT.md
