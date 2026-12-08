@@ -44,6 +44,10 @@ function withGuaranteedHints(q: Question): Question {
 export class GeminiQuestionProvider implements QuestionProvider {
   readonly source = 'gemini'
 
+  /* question TEXTS already shown this session — the backend's
+     "do not repeat" prompt expects texts, not ids */
+  private recentTexts: string[] = []
+
   async getQuestion(params: {
     subject: string
     difficulty: string
@@ -56,18 +60,21 @@ export class GeminiQuestionProvider implements QuestionProvider {
         body: JSON.stringify({
           subject: params.subject,
           difficulty: params.difficulty,
-          previousQuestions: params.excludeIds,
+          previousQuestions: this.recentTexts,
         }),
       })
       /* only trust 200 responses; anything else (405/502/503/empty body) falls back */
       if (fetched.ok) {
         const json = (await fetched.json()) as Record<string, unknown>
         if (json && json.question && json.options && json.correctAnswer) {
+          const text = json.question as string
+          this.recentTexts.push(text)
+          if (this.recentTexts.length > 12) this.recentTexts.shift()
           return withGuaranteedHints({
             id: json.id as string,
             subject: json.subject as string,
             difficulty: json.difficulty as 'easy' | 'medium' | 'hard',
-            question: json.question as string,
+            question: text,
             options: json.options as string[],
             correctAnswer: json.correctAnswer as string,
             hints: (json.hints as string[]) ?? [],
