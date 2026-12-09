@@ -9,11 +9,29 @@ REM to stop it is closing the "SeatQuest Backend" window.
 REM ============================================================
 cd /d "%~dp0"
 
+REM ---- locate bash (Git Bash) for the backend script ----
+REM Try PATH first; if not found, fall back to the standard Git install locations.
+set "BASH_EXE=bash"
+where bash >nul 2>nul
+if errorlevel 1 (
+    if exist "C:\Program Files\Git\bin\bash.exe" (
+        set "BASH_EXE=C:\Program Files\Git\bin\bash.exe"
+    ) else if exist "C:\Program Files (x86)\Git\bin\bash.exe" (
+        set "BASH_EXE=C:\Program Files (x86)\Git\bin\bash.exe"
+    ) else (
+        echo ERROR: Git Bash was not found on this machine.
+        echo Install Git for Windows ^(https://git-scm.com/download/win^)^,
+        echo then run this file again.
+        pause
+        exit /b 1
+    )
+)
+
 echo Starting SeatQuest frontend on port 5173...
 start "SeatQuest Frontend" cmd /k "npm run dev"
 
 echo Starting SeatQuest backend (auto-restart mode)...
-start "SeatQuest Backend" cmd /k "bash scripts\start-backend.sh || echo Backend exited - restarting in 3s... && timeout /t 3 /nobreak >nul && bash scripts\start-backend.sh"
+start "SeatQuest Backend" cmd /k ""%BASH_EXE%" scripts\start-backend.sh || echo Backend exited - restarting in 3s... && timeout /t 3 /nobreak >nul && "%BASH_EXE%" scripts\start-backend.sh"
 
 timeout /t 3 /nobreak >nul
 start http://localhost:5173
