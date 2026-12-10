@@ -56,13 +56,19 @@ public class SeatQuestServer {
         }
 
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
-        server.createContext("/api/signup", this::handleSignup);
-        server.createContext("/api/login", this::handleLogin);
-        server.createContext("/api/question", this::handleQuestion);
-        server.createContext("/api/generate-question", this::handleGenerateQuestion);
-        server.createContext("/api/generate-preferences", this::handlePreferences);
-        server.createContext("/api/records", this::handleRecords);
-        server.createContext("/api/ping", this::handlePing);
+        /* browsers send an OPTIONS preflight before cross-origin POSTs;
+           answer it before route dispatch so the deployed frontend works */
+        server.createContext("/api", ex -> {
+            if ("OPTIONS".equals(ex.getRequestMethod())) {
+                ex.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
+                ex.getResponseHeaders().set("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+                ex.getResponseHeaders().set("Access-Control-Allow-Headers", "Content-Type");
+                ex.sendResponseHeaders(204, -1);
+                ex.close();
+                return;
+            }
+            route(ex);
+        });
         /* null executor = requests handled on the dispatcher thread,
            avoiding java.util.* entirely per the assignment restriction */
         server.setExecutor(null);
@@ -107,6 +113,19 @@ public class SeatQuestServer {
     }
 
     /* ---------- routes ---------- */
+
+    /** dispatch a non-OPTIONS /api request to its handler by path */
+    private void route(HttpExchange ex) throws IOException {
+        String path = ex.getRequestURI().getPath();
+        if (path.startsWith("/api/signup")) handleSignup(ex);
+        else if (path.startsWith("/api/login")) handleLogin(ex);
+        else if (path.startsWith("/api/question")) handleQuestion(ex);
+        else if (path.startsWith("/api/generate-question")) handleGenerateQuestion(ex);
+        else if (path.startsWith("/api/generate-preferences")) handlePreferences(ex);
+        else if (path.startsWith("/api/records")) handleRecords(ex);
+        else if (path.startsWith("/api/ping")) handlePing(ex);
+        else sendJson(ex, 404, Json.obj("error", Json.str("Unknown endpoint.")));
+    }
 
     private void handlePing(HttpExchange ex) throws IOException {
         sendJson(ex, 200, Json.obj("status", Json.str("ok"), "questions", Json.num(questions.count())));
