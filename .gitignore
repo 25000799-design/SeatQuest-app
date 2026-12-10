@@ -25,7 +25,9 @@ tsconfig.tsbuildinfo
 
 # Java backend build artifacts and runtime data
 server/src/**/*.class
-server/src/data/users.txt
+# users.txt: seeded demo account is committed so the
+# deployed demo always has working login credentials
+server/src/data/users.txt.bak
 server/src/out/
 server/src/data/records.txt
 
